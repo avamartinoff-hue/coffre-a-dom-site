@@ -195,11 +195,31 @@ async function loadCatalog() {
   return readJSON('data/catalog.json');
 }
 
+/* Événements : Supabase si configuré, sinon repli sur data/events.json (non bloquant). */
+async function loadEvents() {
+  const U = process.env.SUPABASE_URL;
+  const K = process.env.SUPABASE_PUBLISHABLE_KEY || process.env.SUPABASE_ANON_KEY;
+  if (U && K) {
+    try {
+      const h = { apikey: K, Authorization: `Bearer ${K}` };
+      const r = await fetch(`${U}/rest/v1/events?select=slug,title,date,time,place,cover,excerpt,description,price,link&visible=eq.true&order=date.asc`, { headers: h });
+      if (r.ok) {
+        const rows = await r.json();
+        if (Array.isArray(rows)) {
+          console.log(`↪ ${rows.length} événements depuis Supabase`);
+          return rows.map((e) => ({ slug: e.slug, title: e.title, date: (e.date || '').slice(0, 10), time: e.time || '', place: e.place || '', cover: e.cover || '📅', excerpt: e.excerpt || '', description: e.description || '', price: e.price || '', link: e.link || '' }));
+        }
+      }
+    } catch (e) { console.log('↪ Événements : repli sur data/events.json (' + e.message + ')'); }
+  }
+  return readJSON('data/events.json').events;
+}
+
 /* ---------- data ---------- */
 const catalog = await loadCatalog();
 const pagesManifest = readJSON('data/pages.json').pages;
 const blog = readJSON('data/blog.json');
-const events = readJSON('data/events.json').events;
+const events = await loadEvents();
 
 const cats = catalog.categories;
 const products = catalog.products;
@@ -747,6 +767,25 @@ for (const ev of events) {
     </div>
   </section>`;
   writePage(eventUrl(ev.slug), shell({ title: `${evL(ev, 'title')} | Coffre à Dom`, desc: evL(ev, 'excerpt'), url: eventUrl(ev.slug), body, nav: 'gaming', ogType: 'article', jsonld: [eventLD, breadcrumbLD(crumbItems)] }));
+}
+
+/* 5b) agenda : page publique des événements (à venir / passés) */
+{
+  const todayIso = new Date().toISOString().slice(0, 10);
+  const upcoming = events.filter((e) => (e.date || '') >= todayIso).sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+  const past = events.filter((e) => (e.date || '') < todayIso).sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+  const body = `
+  <section class="section section--page">
+    <div class="container">
+      ${breadcrumb([{ name: t('crumb.home'), url: '/' }, { name: t('agenda.title') }])}
+      <header class="page-hero"><span class="page-hero__icon">${ico('🗓️')}</span><h1>${esc(t('agenda.title'))}</h1><p>${esc(t('agenda.intro'))}</p></header>
+      ${upcoming.length
+    ? `<h2 class="agenda__h">${esc(t('agenda.upcoming'))}</h2><div class="ecards">${upcoming.map(eventCard).join('')}</div>`
+    : `<p class="empty-note">${esc(t('agenda.none'))}</p>`}
+      ${past.length ? `<details class="agenda__past"><summary>${esc(t('agenda.past'))}</summary><div class="ecards">${past.map(eventCard).join('')}</div></details>` : ''}
+    </div>
+  </section>`;
+  writePage('/agenda/', shell({ title: `${t('agenda.title')} | Coffre à Dom`, desc: t('agenda.intro'), url: '/agenda/', body, nav: 'agenda' }));
 }
 
 } /* ===== fin boucle multilingue ===== */

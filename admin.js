@@ -47,7 +47,7 @@
 
   /* ---------- Onglets ---------- */
   var tabs = document.querySelectorAll('.admin-tab');
-  var panels = { stats: document.querySelector('[data-panel="stats"]'), orders: document.querySelector('[data-panel="orders"]'), products: document.querySelector('[data-panel="products"]'), categories: document.querySelector('[data-panel="categories"]'), promos: document.querySelector('[data-panel="promos"]'), rachat: document.querySelector('[data-panel="rachat"]'), compta: document.querySelector('[data-panel="compta"]') };
+  var panels = { stats: document.querySelector('[data-panel="stats"]'), orders: document.querySelector('[data-panel="orders"]'), products: document.querySelector('[data-panel="products"]'), categories: document.querySelector('[data-panel="categories"]'), promos: document.querySelector('[data-panel="promos"]'), rachat: document.querySelector('[data-panel="rachat"]'), compta: document.querySelector('[data-panel="compta"]'), evenements: document.querySelector('[data-panel="evenements"]') };
   var loaded = {};
   function switchTab(name) {
     tabs.forEach(function (t) { t.classList.toggle('is-active', t.getAttribute('data-tab') === name); });
@@ -59,6 +59,7 @@
     if (name === 'promos') loadPromos();
     if (name === 'rachat') loadRachat();
     if (name === 'compta') loadCompta();
+    if (name === 'evenements') loadEvtAdmin();
   }
   tabs.forEach(function (t) { t.addEventListener('click', function () { switchTab(t.getAttribute('data-tab')); }); });
 
@@ -2015,6 +2016,77 @@
       if (e.target.closest('[data-cp-save]')) {
         var g2 = function (k) { var el = panels.compta.querySelector('[data-cp="' + k + '"]'); return el ? el.value : ''; };
         api('POST', 'admin-accounting', { action: 'save-params', tdfn_rate: (Number(g2('tdfn_pct')) || 0) / 100, company: g2('company'), ide: g2('ide') }).then(function (r) { if (r && r.ok) { showFlash('Paramètres enregistrés.', true); loadCompta(); } else showFlash('Erreur.', false); });
+        return;
+      }
+    });
+  }
+
+  /* ========== ÉVÉNEMENTS (agenda) ========== */
+  var EV = { list: [], bound: false };
+  function loadEvtAdmin() {
+    panels.evenements.innerHTML = '<p class="empty">Chargement…</p>';
+    api('POST', 'admin-events', { action: 'list' }).then(function (d) {
+      if (!d || !d.ok) { panels.evenements.innerHTML = '<p class="empty">' + esc((d && d.error) || 'Erreur.') + '</p>'; return; }
+      EV.list = d.events || []; renderEvtAdmin(); bindEvtAdmin();
+    }).catch(function () { panels.evenements.innerHTML = '<p class="empty">Erreur réseau.</p>'; });
+  }
+  function renderEvtAdmin() {
+    var today = new Date().toISOString().slice(0, 10);
+    var rows = EV.list.length ? EV.list.map(function (e) {
+      var past = (e.date || '') < today;
+      return '<tr' + (past ? ' class="cx-auto"' : '') + '><td>' + esc((e.date || '').slice(0, 10)) + (e.time ? ' · ' + esc(e.time) : '') + '</td>' +
+        '<td>' + (e.cover ? esc(e.cover) + ' ' : '') + esc(e.title) + (past ? ' <em class="seo-hint">passé</em>' : '') + '</td>' +
+        '<td>' + esc(e.place || '') + '</td>' +
+        '<td>' + (e.visible !== false ? '✅' : '🚫') + '</td>' +
+        '<td class="rc-octa"><button type="button" class="btn btn--ghost btn--sm" data-evedit="' + esc(e.slug) + '">Modifier</button>' +
+        '<button type="button" class="btn btn--ghost btn--sm rc-del" data-evdel="' + esc(e.slug) + '" title="Supprimer">🗑️</button></td></tr>';
+    }).join('') : '<tr><td colspan="5" class="empty">Aucun événement. Créez-en un.</td></tr>';
+    panels.evenements.innerHTML =
+      '<div class="promo-head"><p class="ord-stage__hint">Événements de l\'agenda public (<b>/agenda/</b>). Après modification, cliquez « 🚀 Mettre en ligne » pour publier sur le site.</p>' +
+      '<button type="button" class="btn btn--gold btn--sm" data-evnew>+ Nouvel événement</button></div>' +
+      '<div class="rc-tablewrap"><table class="rc-table"><thead><tr><th>Date</th><th>Titre</th><th>Lieu</th><th>Visible</th><th></th></tr></thead><tbody>' + rows + '</tbody></table></div>';
+  }
+  function evtModal(ev) {
+    ev = ev || {}; var isNew = !ev.slug;
+    var ov = document.createElement('div'); ov.className = 'modal-ov';
+    ov.innerHTML = '<div class="modal modal--lg"><button class="modal__x" data-mx>✕</button>' +
+      '<h3>' + (isNew ? 'Nouvel événement' : 'Modifier l\'événement') + '</h3>' +
+      '<label class="field"><span>Titre *</span><input data-ev="title" value="' + esc(ev.title || '') + '"></label>' +
+      '<div class="form__row"><label class="field"><span>Date *</span><input data-ev="date" type="date" value="' + esc((ev.date || '').slice(0, 10)) + '"></label>' +
+        '<label class="field"><span>Heure</span><input data-ev="time" placeholder="14h00" value="' + esc(ev.time || '') + '"></label>' +
+        '<label class="field"><span>Emoji</span><input data-ev="cover" placeholder="🏆" value="' + esc(ev.cover || '') + '" maxlength="4"></label></div>' +
+      '<label class="field"><span>Lieu</span><input data-ev="place" placeholder="Coffre à Dom, Le Bouveret" value="' + esc(ev.place || '') + '"></label>' +
+      '<label class="field"><span>Accroche (résumé court)</span><textarea data-ev="excerpt" rows="2">' + esc(ev.excerpt || '') + '</textarea></label>' +
+      '<label class="field"><span>Description (texte de la page événement)</span><textarea data-ev="description" rows="3">' + esc(ev.description || '') + '</textarea></label>' +
+      '<div class="form__row"><label class="field"><span>Tarif</span><input data-ev="price" placeholder="10 CHF / joueur, Entrée libre…" value="' + esc(ev.price || '') + '"></label>' +
+        '<label class="field"><span>Lien d\'inscription (option.)</span><input data-ev="link" placeholder="https://…" value="' + esc(ev.link || '') + '"></label></div>' +
+      '<label class="tgl"><input type="checkbox" data-ev="visible"' + (ev.visible !== false ? ' checked' : '') + '><span>Visible sur le site</span></label>' +
+      '<div class="modal__foot"><span style="flex:1"></span><button class="btn btn--gold" data-evsave>Enregistrer</button></div>' +
+    '</div>';
+    document.body.appendChild(ov);
+    function close() { ov.remove(); }
+    ov.addEventListener('click', function (e) { if (e.target === ov || e.target.hasAttribute('data-mx')) close(); });
+    ov.querySelector('[data-evsave]').addEventListener('click', function () {
+      var g = function (k) { var el = ov.querySelector('[data-ev="' + k + '"]'); return el ? (el.type === 'checkbox' ? el.checked : el.value) : ''; };
+      var fields = { title: g('title'), date: g('date'), time: g('time'), cover: g('cover'), place: g('place'), excerpt: g('excerpt'), description: g('description'), price: g('price'), link: g('link'), visible: g('visible') };
+      if (!String(fields.title).trim()) { showFlash('Titre requis.', false); return; }
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(fields.date)) { showFlash('Date requise (choisissez une date).', false); return; }
+      var btn = ov.querySelector('[data-evsave]'); btn.disabled = true; btn.textContent = 'Enregistrement…';
+      var req = isNew ? { action: 'create', event: fields } : { action: 'update', slug: ev.slug, fields: fields };
+      api('POST', 'admin-events', req).then(function (r) {
+        if (r && r.ok) { close(); showFlash('Événement enregistré. Pensez à « 🚀 Mettre en ligne ».', true); loadEvtAdmin(); }
+        else { btn.disabled = false; btn.textContent = 'Enregistrer'; showFlash((r && r.error) || 'Erreur.', false); }
+      }).catch(function () { btn.disabled = false; btn.textContent = 'Enregistrer'; showFlash('Erreur réseau.', false); });
+    });
+  }
+  function bindEvtAdmin() {
+    if (EV.bound) return; EV.bound = true;
+    panels.evenements.addEventListener('click', function (e) {
+      if (e.target.closest('[data-evnew]')) { evtModal(null); return; }
+      var ed = e.target.closest('[data-evedit]'); if (ed) { var ev = EV.list.filter(function (x) { return x.slug === ed.getAttribute('data-evedit'); })[0]; if (ev) evtModal(ev); return; }
+      var dl = e.target.closest('[data-evdel]'); if (dl) {
+        if (!confirm('Supprimer cet événement ?')) return;
+        api('POST', 'admin-events', { action: 'delete', slug: dl.getAttribute('data-evdel') }).then(function (r) { if (r && r.ok) { showFlash('Supprimé. Pensez à « 🚀 Mettre en ligne ».', true); loadEvtAdmin(); } else showFlash('Erreur.', false); });
         return;
       }
     });
