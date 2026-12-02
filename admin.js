@@ -47,7 +47,7 @@
 
   /* ---------- Onglets ---------- */
   var tabs = document.querySelectorAll('.admin-tab');
-  var panels = { stats: document.querySelector('[data-panel="stats"]'), orders: document.querySelector('[data-panel="orders"]'), products: document.querySelector('[data-panel="products"]'), categories: document.querySelector('[data-panel="categories"]'), promos: document.querySelector('[data-panel="promos"]'), rachat: document.querySelector('[data-panel="rachat"]') };
+  var panels = { stats: document.querySelector('[data-panel="stats"]'), orders: document.querySelector('[data-panel="orders"]'), products: document.querySelector('[data-panel="products"]'), categories: document.querySelector('[data-panel="categories"]'), promos: document.querySelector('[data-panel="promos"]'), rachat: document.querySelector('[data-panel="rachat"]'), compta: document.querySelector('[data-panel="compta"]') };
   var loaded = {};
   function switchTab(name) {
     tabs.forEach(function (t) { t.classList.toggle('is-active', t.getAttribute('data-tab') === name); });
@@ -58,6 +58,7 @@
     if (name === 'categories') loadCategoriesTab();
     if (name === 'promos') loadPromos();
     if (name === 'rachat') loadRachat();
+    if (name === 'compta') loadCompta();
   }
   tabs.forEach(function (t) { t.addEventListener('click', function () { switchTab(t.getAttribute('data-tab')); }); });
 
@@ -1849,6 +1850,171 @@
           if (d && d.ok) { R.offers = R.offers.filter(function (x) { return x.id !== did; }); var box = panels.rachat.querySelector('[data-rc-offers]'); if (box) box.innerHTML = offersHtml(); showFlash('Offre supprimée.', true); }
           else { od.disabled = false; showFlash((d && d.error) || 'Erreur.', false); }
         }).catch(function () { od.disabled = false; showFlash('Erreur réseau.', false); });
+        return;
+      }
+    });
+  }
+
+  /* ========== COMPTABILITÉ (module) ========== */
+  var C = { year: new Date().getFullYear(), semester: (new Date().getMonth() < 6 ? 1 : 2), data: null, bound: false };
+  var SEMLBL = { 0: 'Année', 1: '1ᵉʳ sem.', 2: '2ᵉ sem.' };
+
+  function loadCompta() {
+    panels.compta.innerHTML = '<p class="empty">Chargement…</p>';
+    api('POST', 'admin-accounting', { action: 'summary', year: C.year, semester: C.semester }).then(function (d) {
+      if (!d || !d.ok) { panels.compta.innerHTML = '<p class="empty">Erreur. As-tu joué <b>supabase/accounting.sql</b> dans Supabase ?</p>'; return; }
+      C.data = d; renderCompta(); bindCompta();
+    }).catch(function () { panels.compta.innerHTML = '<p class="empty">Erreur réseau.</p>'; });
+  }
+
+  function comptaPeriodSel() {
+    var now = new Date().getFullYear();
+    var years = [now, now - 1, now - 2];
+    var yb = years.map(function (y) { return '<button type="button" class="period-btn' + (y === C.year ? ' is-active' : '') + '" data-cyear="' + y + '">' + y + '</button>'; }).join('');
+    var sb = [1, 2, 0].map(function (s) { return '<button type="button" class="period-btn' + (s === C.semester ? ' is-active' : '') + '" data-csem="' + s + '">' + SEMLBL[s] + '</button>'; }).join('');
+    return '<div class="dash-period"><p class="dash-section-label">Période</p><div class="period-sel">' + yb + '</div><div class="period-sel">' + sb + '</div></div>';
+  }
+
+  function expenseRows(d) {
+    var rows = '';
+    // Rachats automatiques (lecture seule)
+    d.buyback.items.forEach(function (b) {
+      rows += '<tr class="cx-auto"><td>' + esc(b.date) + '</td><td>Achat</td><td>Rachat cartes</td><td>Rachat N°' + b.number + (b.client ? ' · ' + esc(b.client) : '') + '</td><td>' + esc(b.client || '') + '</td><td class="rc-num">' + chf(b.amount) + '</td><td><span class="cx-lock" title="Issu de l\'onglet Rachat">🔒</span></td></tr>';
+    });
+    d.expenses.items.forEach(function (e) {
+      rows += '<tr><td>' + esc((e.date || '').slice(0, 10)) + '</td><td>' + (e.kind === 'achat' ? 'Achat' : 'Charge') + '</td><td>' + esc(e.category || '') + '</td><td>' + esc(e.label || '') + '</td><td>' + esc(e.supplier || '') + '</td><td class="rc-num">' + chf(e.amount_chf) + '</td><td><button type="button" class="rc-rm" data-cexp-del="' + e.id + '" title="Supprimer">✕</button></td></tr>';
+    });
+    if (!rows) rows = '<tr><td colspan="7" class="empty">Aucune dépense sur la période. Les rachats acceptés/payés apparaissent ici automatiquement.</td></tr>';
+    return rows;
+  }
+
+  function renderCompta() {
+    var d = C.data;
+    var pct = (Number(d.rate) * 100).toFixed(2).replace(/\.00$/, '').replace('.', ',');
+    var today = new Date().toISOString().slice(0, 10);
+    panels.compta.innerHTML =
+      '<div class="cx">' +
+      comptaPeriodSel() +
+      '<div class="cx-actions"><button type="button" class="btn btn--gold btn--sm" data-cexp-csv>⬇️ Export CSV</button>' +
+        '<button type="button" class="btn btn--ghost btn--sm" data-cexp-pdf>🖨️ Récap PDF</button>' +
+        '<span class="cx-period">' + esc(d.period.label) + '</span></div>' +
+      '<div class="stat-cards">' +
+        statCard('Chiffre d\'affaires', chf(d.ca.ttc), d.ca.orders + ' vente' + (d.ca.orders > 1 ? 's' : '') + ' payée' + (d.ca.orders > 1 ? 's' : '') + ' (TTC)') +
+        statCard('TVA à payer', chf(d.tva_due), 'taux net TDFN ' + pct + ' %') +
+        statCard('Achats', chf(d.totals.achats), 'dont rachats ' + chf(d.buyback.total)) +
+        statCard('Charges', chf(d.totals.charges), 'loyer, frais…') +
+        statCard('Résultat estimé', chf(d.totals.resultat), 'CA − achats − charges − TVA', (d.totals.resultat < 0 ? 'is-alert' : null)) +
+      '</div>' +
+      // --- Registre des dépenses ---
+      '<section class="rc-sec"><h3>Registre des dépenses (achats &amp; charges)</h3>' +
+        '<div class="cx-addform">' +
+          '<input type="date" data-cx="date" value="' + today + '">' +
+          '<select data-cx="kind"><option value="charge">Charge</option><option value="achat">Achat</option></select>' +
+          '<input data-cx="category" placeholder="Catégorie (loyer…)">' +
+          '<input data-cx="label" placeholder="Libellé *">' +
+          '<input data-cx="supplier" placeholder="Fournisseur">' +
+          '<input data-cx="amount" type="number" step="0.05" min="0" placeholder="CHF *" class="cx-amount">' +
+          '<button type="button" class="btn btn--gold btn--sm" data-cexp-add>+ Ajouter</button>' +
+        '</div>' +
+        '<div class="rc-tablewrap"><table class="rc-table"><thead><tr><th>Date</th><th>Type</th><th>Catégorie</th><th>Libellé</th><th>Fournisseur</th><th class="rc-num">Montant</th><th></th></tr></thead><tbody data-cx-rows>' + expenseRows(d) + '</tbody></table></div>' +
+        '<p class="rc-hint">Les rachats de cartes acceptés/payés 🔒 sont comptés automatiquement comme achats (gérés depuis l\'onglet Rachat).</p>' +
+      '</section>' +
+      // --- Paramètres ---
+      '<details class="rc-sec rc-params"><summary>⚙️ Paramètres & entreprise</summary>' +
+        '<div class="rc-pgrid">' +
+          '<label>Taux TVA net (TDFN, %)<input data-cp="tdfn_pct" type="number" step="0.01" value="' + (Number(d.rate) * 100) + '"></label>' +
+          '<label>Entreprise<input data-cp="company" value="' + esc(d.company || '') + '"></label>' +
+          '<label>IDE<input data-cp="ide" value="' + esc(d.ide || '') + '"></label>' +
+        '</div>' +
+        '<button type="button" class="btn btn--gold btn--sm" data-cp-save>Enregistrer les paramètres</button>' +
+        '<p class="rc-hint">Outil d\'aide : la fiduciaire reste responsable des comptes officiels. TVA au taux de la dette fiscale nette (déclaration semestrielle).</p>' +
+      '</details>' +
+      '</div>';
+  }
+
+  function downloadFile(name, content, mime) {
+    try {
+      var blob = new Blob(['﻿' + content], { type: mime || 'text/csv;charset=utf-8' });
+      var url = URL.createObjectURL(blob); var a = document.createElement('a');
+      a.href = url; a.download = name; document.body.appendChild(a); a.click();
+      setTimeout(function () { URL.revokeObjectURL(url); a.remove(); }, 1500);
+    } catch (e) { showFlash('Export impossible.', false); }
+  }
+  function comptaCsv(d) {
+    var rate = (Number(d.rate) * 100).toFixed(2);
+    var rows = [];
+    rows.push(['Coffre à Dom — Comptabilité', d.period.label]);
+    rows.push(['Entreprise', d.company, 'IDE', d.ide]);
+    rows.push([]);
+    rows.push(['Type', 'Date', 'Référence', 'Libellé', 'Tiers', 'Montant CHF']);
+    rows.push(['Vente (CA TTC)', d.period.label, d.ca.orders + ' commandes payées', 'Chiffre d\'affaires', '', d.ca.ttc]);
+    rows.push(['TVA à payer (TDFN ' + rate + '%)', d.period.label, '', 'TVA due', '', d.tva_due]);
+    d.buyback.items.forEach(function (b) { rows.push(['Achat (rachat)', b.date, 'Offre N°' + b.number, 'Rachat de cartes', b.client, b.amount]); });
+    d.expenses.items.forEach(function (e) { rows.push([e.kind === 'achat' ? 'Achat' : 'Charge', (e.date || '').slice(0, 10), e.category || '', e.label, e.supplier || '', e.amount_chf]); });
+    rows.push([]);
+    rows.push(['TOTAL Achats', '', '', '', '', d.totals.achats]);
+    rows.push(['TOTAL Charges', '', '', '', '', d.totals.charges]);
+    rows.push(['Résultat estimé', '', '', '', '', d.totals.resultat]);
+    return rows.map(function (r) { return r.map(function (c) { return '"' + String(c == null ? '' : c).replace(/"/g, '""') + '"'; }).join(';'); }).join('\r\n');
+  }
+  function comptaPdf(d) {
+    var rate = (Number(d.rate) * 100).toFixed(2).replace(/\.?0+$/, '');
+    function money(n) { return 'CHF ' + Number(n || 0).toFixed(2); }
+    var exp = '';
+    d.buyback.items.forEach(function (b) { exp += '<tr><td>' + b.date + '</td><td>Achat</td><td>Rachat N°' + b.number + (b.client ? ' · ' + esc(b.client) : '') + '</td><td class="r">' + money(b.amount) + '</td></tr>'; });
+    d.expenses.items.forEach(function (e) { exp += '<tr><td>' + (e.date || '').slice(0, 10) + '</td><td>' + (e.kind === 'achat' ? 'Achat' : 'Charge') + '</td><td>' + esc(e.label || '') + (e.supplier ? ' · ' + esc(e.supplier) : '') + '</td><td class="r">' + money(e.amount_chf) + '</td></tr>'; });
+    if (!exp) exp = '<tr><td colspan="4" style="color:#888">Aucune dépense.</td></tr>';
+    var html = '<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>Compta ' + esc(d.period.label) + '</title>' +
+      '<style>body{font-family:Arial,Helvetica,sans-serif;color:#111;margin:0;padding:28px 34px;font-size:12px}h1{font-size:18px;margin:0 0 2px}.muted{color:#555}' +
+      '.head{border-bottom:2px solid #c8a24a;padding-bottom:10px;margin-bottom:16px;display:flex;justify-content:space-between;align-items:flex-start}' +
+      '.kpi{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 16px}.kpi div{border:1px solid #ddd;border-radius:8px;padding:8px 12px;min-width:150px}' +
+      '.kpi .l{color:#666;font-size:11px}.kpi .v{font-size:16px;font-weight:bold}table{width:100%;border-collapse:collapse;margin:8px 0}th,td{border:1px solid #ccc;padding:5px 7px;text-align:left}th{background:#f3ead2}.r{text-align:right}' +
+      '.tot{margin-top:12px;width:320px;margin-left:auto}.tot td{border:none;padding:3px 7px}.tot .big{font-size:15px;font-weight:bold;border-top:2px solid #c8a24a}.note{margin-top:20px;color:#666;font-size:11px}@media print{body{padding:0}}</style></head><body>' +
+      '<div class="head"><div><h1>' + esc(d.company || 'Coffre à Dom') + '</h1><div class="muted">IDE ' + esc(d.ide || '') + '</div></div>' +
+      '<div style="text-align:right"><b>Synthèse comptable</b><br>' + esc(d.period.label) + '<br>' + new Date().toLocaleDateString('fr-CH') + '</div></div>' +
+      '<div class="kpi">' +
+        '<div><div class="l">Chiffre d\'affaires (TTC)</div><div class="v">' + money(d.ca.ttc) + '</div></div>' +
+        '<div><div class="l">TVA à payer (TDFN ' + rate + '%)</div><div class="v">' + money(d.tva_due) + '</div></div>' +
+        '<div><div class="l">Achats (dont rachats ' + money(d.buyback.total) + ')</div><div class="v">' + money(d.totals.achats) + '</div></div>' +
+        '<div><div class="l">Charges</div><div class="v">' + money(d.totals.charges) + '</div></div>' +
+      '</div>' +
+      '<h3 style="margin:14px 0 4px">Dépenses détaillées</h3>' +
+      '<table><thead><tr><th>Date</th><th>Type</th><th>Libellé</th><th class="r">Montant</th></tr></thead><tbody>' + exp + '</tbody></table>' +
+      '<table class="tot"><tr><td>Chiffre d\'affaires</td><td class="r">' + money(d.ca.ttc) + '</td></tr>' +
+        '<tr><td>− Achats</td><td class="r">' + money(d.totals.achats) + '</td></tr>' +
+        '<tr><td>− Charges</td><td class="r">' + money(d.totals.charges) + '</td></tr>' +
+        '<tr><td>− TVA à payer</td><td class="r">' + money(d.tva_due) + '</td></tr>' +
+        '<tr class="big"><td>Résultat estimé</td><td class="r">' + money(d.totals.resultat) + '</td></tr></table>' +
+      '<p class="note">Document d\'aide à la tenue des comptes. La fiduciaire établit les comptes officiels. TVA calculée au taux de la dette fiscale nette (TDFN), déclaration semestrielle.</p>' +
+      '<script>window.onload=function(){window.print();}<\/script></body></html>';
+    var w = window.open('', '_blank'); if (!w) { showFlash('Autorisez les pop-up pour le PDF.', false); return; }
+    w.document.write(html); w.document.close();
+  }
+
+  function bindCompta() {
+    if (C.bound) return; C.bound = true;
+    panels.compta.addEventListener('click', function (e) {
+      var y = e.target.closest('[data-cyear]'); if (y) { C.year = parseInt(y.getAttribute('data-cyear'), 10); loadCompta(); return; }
+      var s = e.target.closest('[data-csem]'); if (s) { C.semester = parseInt(s.getAttribute('data-csem'), 10); loadCompta(); return; }
+      if (e.target.closest('[data-cexp-csv]')) { downloadFile('compta_' + C.data.period.label.replace(/[^\w]+/g, '_') + '.csv', comptaCsv(C.data)); return; }
+      if (e.target.closest('[data-cexp-pdf]')) { comptaPdf(C.data); return; }
+      if (e.target.closest('[data-cexp-add]')) {
+        var get = function (k) { var el = panels.compta.querySelector('[data-cx="' + k + '"]'); return el ? el.value : ''; };
+        var body = { action: 'expense-add', date: get('date'), kind: get('kind'), category: get('category'), label: get('label'), supplier: get('supplier'), amount: get('amount') };
+        if (!body.label.trim()) { showFlash('Libellé requis.', false); return; }
+        if (!(Number(body.amount) > 0)) { showFlash('Montant invalide.', false); return; }
+        var btn = e.target.closest('[data-cexp-add]'); btn.disabled = true;
+        api('POST', 'admin-accounting', body).then(function (r) { btn.disabled = false; if (r && r.ok) { showFlash('Dépense ajoutée.', true); loadCompta(); } else showFlash((r && r.error) || 'Erreur.', false); }).catch(function () { btn.disabled = false; showFlash('Erreur réseau.', false); });
+        return;
+      }
+      var del = e.target.closest('[data-cexp-del]'); if (del) {
+        if (!confirm('Supprimer cette dépense ?')) return;
+        api('POST', 'admin-accounting', { action: 'expense-del', id: del.getAttribute('data-cexp-del') }).then(function (r) { if (r && r.ok) loadCompta(); else showFlash('Erreur.', false); });
+        return;
+      }
+      if (e.target.closest('[data-cp-save]')) {
+        var g2 = function (k) { var el = panels.compta.querySelector('[data-cp="' + k + '"]'); return el ? el.value : ''; };
+        api('POST', 'admin-accounting', { action: 'save-params', tdfn_rate: (Number(g2('tdfn_pct')) || 0) / 100, company: g2('company'), ide: g2('ide') }).then(function (r) { if (r && r.ok) { showFlash('Paramètres enregistrés.', true); loadCompta(); } else showFlash('Erreur.', false); });
         return;
       }
     });
