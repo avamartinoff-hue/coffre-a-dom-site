@@ -1464,3 +1464,19 @@ select optgroup{ background-color:#1e1710; color:#f5e6cd; }
 .acc-ord__items li{ display:flex; justify-content:space-between; gap:12px; font-size:.9rem; padding:5px 0; border-top:1px solid var(--line); }
 .acc-ord__track{ font-size:.88rem; color:var(--muted); margin-top:6px; }
 .acc-ord__track a{ color:var(--cyan); }
+
+/* Mon Coffre — authentification */
+.acc__form--col{ flex-direction:column; align-items:stretch; }
+.acc__form--col input{ width:100%; }
+.acc-tabs{ display:flex; gap:8px; margin-bottom:18px; justify-content:center; }
+.acc-tab{ padding:9px 18px; border-radius:100px; border:1px solid var(--line-strong); background:none; color:var(--muted); font:inherit; font-weight:600; cursor:pointer; }
+.acc-tab.is-active{ background:var(--gold); color:#0a0e1c; border-color:var(--gold); }
+.acc-link{ background:none; border:none; color:var(--muted); text-decoration:underline; cursor:pointer; font:inherit; padding:6px; align-self:center; }
+.acc-link:hover{ color:var(--gold-2); }
+.acc-sec{ margin-top:28px; padding-top:22px; border-top:1px solid var(--line); }
+.acc-sec h3{ margin-bottom:14px; color:var(--gold-2); font-size:1.1rem; }
+.acc-dash__top{ display:flex; justify-content:space-between; align-items:flex-start; gap:16px; flex-wrap:wrap; margin-bottom:8px; }
+.acc-qr{ background:#fff; padding:12px; border-radius:12px; width:220px; margin:12px auto; }
+.acc-qr svg,.acc-qr img{ width:100%; height:auto; display:block; }
+.acc-secret{ text-align:center; }
+.acc-secret code{ background:rgba(255,255,255,.06); padding:6px 10px; border-radius:8px; letter-spacing:.08em; font-size:.9rem; }

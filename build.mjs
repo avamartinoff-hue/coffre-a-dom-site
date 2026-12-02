@@ -347,7 +347,7 @@ ${alternates}<meta name="theme-color" content="#fdf8f0" />
 ${(Array.isArray(jsonld) ? jsonld : (jsonld ? [jsonld] : [])).map((j) => `<script type="application/ld+json">${j}</script>`).join('\n')}
 </head>
 <body data-nav="${nav}">
-<script>window.__LANG__=${JSON.stringify(LANG)};window.__BASE__=${JSON.stringify(BASE())};window.__I18N__=${JSON.stringify(UI[LANG]._client || {})};</script>
+<script>window.__LANG__=${JSON.stringify(LANG)};window.__BASE__=${JSON.stringify(BASE())};window.__I18N__=${JSON.stringify(UI[LANG]._client || {})};window.__SB__=${JSON.stringify((process.env.SUPABASE_URL && (process.env.SUPABASE_PUBLISHABLE_KEY || process.env.SUPABASE_ANON_KEY)) ? { url: process.env.SUPABASE_URL, key: process.env.SUPABASE_PUBLISHABLE_KEY || process.env.SUPABASE_ANON_KEY } : null)};</script>
 ${iconSprite}
 ${header}
 <main id="contenu">
