@@ -1332,6 +1332,9 @@
   var LANGUES = ['FR', 'EN', 'JP', 'IT', 'DE', 'ES'];
   var STATUSES = [['draft', 'Brouillon'], ['sent', 'Envoyée'], ['accepted', 'Acceptée'], ['paid', 'Payée'], ['cancelled', 'Annulée']];
   var eur = function (n) { return '€ ' + Number(n || 0).toFixed(2); };
+  // Vignette carte via le CDN d'images Netlify : contourne le blocage d'embed
+  // cross-origin (certaines sources, ex. One Piece, refusent l'<img> direct) + redimensionne.
+  function cardImg(u, w) { return u ? ('/.netlify/images?url=' + encodeURIComponent(u) + '&w=' + (w || 220) + '&fit=contain') : ''; }
 
   function repriseForValue(v) {
     var paliers = (R.params && R.params.paliers) || [];
@@ -1387,7 +1390,7 @@
     var c = calcLine(l);
     var opt = function (arr, cur) { return arr.map(function (x) { return '<option' + (x === cur ? ' selected' : '') + '>' + x + '</option>'; }).join(''); };
     return '<tr data-line="' + i + '">' +
-      '<td class="rc-card">' + (l.img ? '<img src="' + esc(l.img) + '" alt="" loading="lazy">' : '') +
+      '<td class="rc-card">' + (l.img ? '<img src="' + esc(cardImg(l.img, 90)) + '" alt="" loading="lazy">' : '') +
         '<span><b>' + esc(l.name || '—') + '</b><br><small>' + esc(l.set || '') + (l.number ? ' · ' + esc(l.number) : '') + '</small></span></td>' +
       '<td><select data-f="etat">' + opt(ETATS, l.etat) + '</select></td>' +
       '<td><select data-f="langue">' + opt(LANGUES, l.langue) + '</select></td>' +
@@ -1541,7 +1544,7 @@
     box.innerHTML = '<div class="rc-cards">' + cards.map(function (c, i) {
       RESULTS[i] = c;
       return '<button type="button" class="rc-cardbtn" data-add="' + i + '">' +
-        (c.img ? '<img src="' + esc(c.img) + '" alt="" loading="lazy">' : '<span class="rc-noimg">?</span>') +
+        (c.img ? '<img src="' + esc(cardImg(c.img, 220)) + '" alt="" loading="lazy">' : '<span class="rc-noimg">?</span>') +
         '<span class="rc-cardbtn__name">' + esc(c.name) + '</span>' +
         '<span class="rc-cardbtn__set">' + esc(c.setName) + (c.number ? ' · ' + esc(c.number) : '') + '</span>' +
         '<span class="rc-cardbtn__price">' + (c.trendEur != null ? eur(c.trendEur) : '— €') + '</span>' +
