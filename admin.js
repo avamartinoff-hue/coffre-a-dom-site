@@ -713,10 +713,11 @@
   function orderModal(o) {
     var a = o.shipping_address || {};
     var isPoste = o.shipping_mode === 'poste';
+    var items = []; // { product_slug, name, unit_price, qty }
     var ov = document.createElement('div');
     ov.className = 'modal-ov';
     ov.innerHTML =
-      '<div class="modal"><button class="modal__x" data-mx>✕</button>' +
+      '<div class="modal modal--lg"><button class="modal__x" data-mx>✕</button>' +
         '<h3>Modifier la commande ' + esc(o.order_number) + '</h3>' +
         '<label class="field"><span>Nom du client</span><input data-of="full_name" value="' + esc(o.full_name || '') + '"></label>' +
         '<div class="form__row"><label class="field"><span>E-mail</span><input data-of="email" type="email" value="' + esc(o.email || '') + '"></label>' +
@@ -728,17 +729,98 @@
           '<div class="form__row"><label class="field"><span>NPA</span><input data-oa="npa" inputmode="numeric" maxlength="4" value="' + esc(a.npa || '') + '"></label>' +
             '<label class="field"><span>Localité</span><input data-oa="localite" value="' + esc(a.localite || '') + '"></label></div>' +
         '</div>' +
-        '<label class="field"><span>Total (CHF) <em class="seo-hint">sous-total recalculé automatiquement</em></span><input data-of="total" type="number" step="0.05" value="' + esc(o.total) + '"></label>' +
+        '<div class="field"><span>Articles</span><div data-oitems><p class="empty">Chargement…</p></div></div>' +
+        '<div class="ord-add"><select data-oaddsel><option value="">— Ajouter un produit —</option></select>' +
+          '<button type="button" class="btn btn--ghost btn--sm" data-oaddprod>+ Produit</button>' +
+          '<button type="button" class="btn btn--ghost btn--sm" data-oaddfree>+ Ligne libre</button></div>' +
+        '<div class="form__row"><label class="field"><span>Frais de port (CHF)</span><input data-oship type="number" step="0.05" min="0" value="' + (Number(o.shipping_fee) || 0) + '"></label>' +
+          '<label class="field"><span>Remise (CHF)</span><input data-odisc type="number" step="0.05" min="0" value="' + (Number(o.discount) || 0) + '"></label></div>' +
+        '<div class="ord-tot" data-ototals></div>' +
         '<label class="field"><span>Note interne</span><textarea data-of="note" rows="2">' + esc(o.note || '') + '</textarea></label>' +
         '<div class="modal__foot"><span style="flex:1"></span><button class="btn btn--gold" data-osave>Enregistrer</button></div>' +
       '</div>';
     document.body.appendChild(ov);
     function close() { ov.remove(); }
-    ov.addEventListener('click', function (e) { if (e.target === ov || e.target.hasAttribute('data-mx')) close(); });
+    function g(n) { var el = ov.querySelector('[data-of="' + n + '"]'); return el ? el.value : ''; }
+
+    function renderItems() {
+      var box = ov.querySelector('[data-oitems]');
+      if (!items.length) { box.innerHTML = '<p class="empty">Aucun article — ajoutez-en un ci-dessous.</p>'; renderTotals(); return; }
+      box.innerHTML = '<table class="rc-table ord-items"><thead><tr><th>Article</th><th>PU</th><th>Qté</th><th class="rc-num">Total</th><th></th></tr></thead><tbody>' +
+        items.map(function (it, i) {
+          var nameCell = it.product_slug ? esc(it.name) : '<input data-oi="name" data-i="' + i + '" value="' + esc(it.name) + '">';
+          return '<tr><td>' + nameCell + (it.product_slug ? '' : ' <em class="seo-hint">libre</em>') + '</td>' +
+            '<td><input data-oi="unit_price" data-i="' + i + '" type="number" step="0.05" min="0" value="' + (Number(it.unit_price) || 0) + '"></td>' +
+            '<td><input data-oi="qty" data-i="' + i + '" type="number" step="1" min="1" value="' + (parseInt(it.qty, 10) || 1) + '"></td>' +
+            '<td class="rc-num ord-items__lt">' + chf((Number(it.unit_price) || 0) * (parseInt(it.qty, 10) || 0)) + '</td>' +
+            '<td><button type="button" class="rc-rm" data-orm="' + i + '" title="Retirer">✕</button></td></tr>';
+        }).join('') + '</tbody></table>';
+      renderTotals();
+    }
+    function renderTotals() {
+      var sub = items.reduce(function (s, it) { return s + (Number(it.unit_price) || 0) * (parseInt(it.qty, 10) || 0); }, 0);
+      sub = Math.round(sub * 100) / 100;
+      var ship = Number(ov.querySelector('[data-oship]').value) || 0;
+      var disc = Number(ov.querySelector('[data-odisc]').value) || 0;
+      var tot = Math.max(0, Math.round((sub + ship - disc) * 100) / 100);
+      ov.querySelector('[data-ototals]').innerHTML =
+        '<div><span>Sous-total</span><b>' + chf(sub) + '</b></div>' +
+        (disc > 0 ? '<div><span>Remise</span><b>− ' + chf(disc) + '</b></div>' : '') +
+        '<div><span>Port</span><b>' + chf(ship) + '</b></div>' +
+        '<div class="ord-tot__main"><span>Total</span><b>' + chf(tot) + '</b></div>';
+    }
+
+    // Charge les articles (avec slug) de la commande.
+    api('POST', 'admin-orders', { action: 'get-items', orderId: o.id }).then(function (d) {
+      items = ((d && d.ok && d.items) || []).map(function (it) { return { product_slug: it.product_slug || null, name: it.name || '', unit_price: Number(it.unit_price) || 0, qty: Math.max(1, parseInt(it.qty, 10) || 1) }; });
+      renderItems();
+    }).catch(function () { ov.querySelector('[data-oitems]').innerHTML = '<p class="empty">Erreur de chargement des articles.</p>'; });
+
+    // Remplit le sélecteur de produits.
+    (function () {
+      function fill() {
+        var sel = ov.querySelector('[data-oaddsel]'); if (!sel) return;
+        sel.innerHTML = '<option value="">— Ajouter un produit —</option>' + PRODUCTS.slice().sort(function (x, y) { return (x.name || '').localeCompare(y.name || ''); }).map(function (p) { return '<option value="' + esc(p.slug) + '">' + esc(p.name) + ' (' + chf(p.price) + ')</option>'; }).join('');
+      }
+      if (PRODUCTS.length) fill();
+      else api('GET', 'admin-products').then(function (d) { if (d && d.ok) { PRODUCTS = d.products || []; CATEGORIES = d.categories || CATEGORIES; } fill(); }).catch(function () {});
+    })();
+
+    ov.addEventListener('input', function (e) {
+      var f = e.target.closest('[data-oi]');
+      if (f) {
+        var i = parseInt(f.getAttribute('data-i'), 10);
+        if (items[i]) {
+          items[i][f.getAttribute('data-oi')] = f.value;
+          var tr = f.closest('tr'); var lt = tr && tr.querySelector('.ord-items__lt');
+          if (lt) lt.textContent = chf((Number(items[i].unit_price) || 0) * (parseInt(items[i].qty, 10) || 0));
+          renderTotals();
+        }
+        return;
+      }
+      if (e.target.closest('[data-oship]') || e.target.closest('[data-odisc]')) renderTotals();
+    });
+    ov.addEventListener('click', function (e) {
+      if (e.target === ov || e.target.hasAttribute('data-mx')) { close(); return; }
+      var rm = e.target.closest('[data-orm]'); if (rm) { items.splice(parseInt(rm.getAttribute('data-orm'), 10), 1); renderItems(); return; }
+      if (e.target.closest('[data-oaddprod]')) {
+        var sel = ov.querySelector('[data-oaddsel]'); var slug = sel.value; if (!slug) return;
+        var p = PRODUCTS.filter(function (x) { return x.slug === slug; })[0];
+        if (p) { items.push({ product_slug: p.slug, name: p.name, unit_price: Number(p.price) || 0, qty: 1 }); sel.value = ''; renderItems(); }
+        return;
+      }
+      if (e.target.closest('[data-oaddfree]')) { items.push({ product_slug: null, name: 'Article', unit_price: 0, qty: 1 }); renderItems(); return; }
+    });
     ov.querySelector('[data-of="shipping_mode"]').addEventListener('change', function (e) { ov.querySelector('[data-oaddr]').hidden = e.target.value !== 'poste'; });
+
     ov.querySelector('[data-osave]').addEventListener('click', function () {
-      var g = function (n) { var el = ov.querySelector('[data-of="' + n + '"]'); return el ? el.value : ''; };
-      var fields = { full_name: g('full_name'), email: g('email'), phone: g('phone'), shipping_mode: g('shipping_mode'), note: g('note'), total: g('total') };
+      if (!items.length) { showFlash('La commande doit garder au moins un article.', false); return; }
+      var fields = {
+        full_name: g('full_name'), email: g('email'), phone: g('phone'), shipping_mode: g('shipping_mode'), note: g('note'),
+        items: items.map(function (it) { return { product_slug: it.product_slug, name: it.name, unit_price: Number(it.unit_price) || 0, qty: parseInt(it.qty, 10) || 1 }; }),
+        shipping_fee: Number(ov.querySelector('[data-oship]').value) || 0,
+        discount: Number(ov.querySelector('[data-odisc]').value) || 0,
+      };
       if (fields.shipping_mode === 'poste') {
         var ga = function (n) { var el = ov.querySelector('[data-oa="' + n + '"]'); return el ? el.value.trim() : ''; };
         fields.shipping_address = { rue: ga('rue'), numero: ga('numero'), npa: ga('npa'), localite: ga('localite') };

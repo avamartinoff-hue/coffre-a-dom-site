@@ -19,6 +19,7 @@ function sb() {
     async get(p) { const r = await fetch(`${url}/rest/v1/${p}`, { headers }); if (!r.ok) throw new Error(`GET ${p} ${r.status}`); return r.json(); },
     async post(p, body, prefer = 'return=representation') { const r = await fetch(`${url}/rest/v1/${p}`, { method: 'POST', headers: { ...headers, Prefer: prefer }, body: JSON.stringify(body) }); if (!r.ok) throw new Error(`POST ${p} ${r.status} ${await r.text()}`); return prefer.includes('representation') ? r.json() : null; },
     async patch(p, body) { const r = await fetch(`${url}/rest/v1/${p}`, { method: 'PATCH', headers: { ...headers, Prefer: 'return=minimal' }, body: JSON.stringify(body) }); if (!r.ok) throw new Error(`PATCH ${p} ${r.status}`); },
+    async del(p) { const r = await fetch(`${url}/rest/v1/${p}`, { method: 'DELETE', headers }); if (!r.ok) throw new Error(`DELETE ${p} ${r.status}`); },
     async rpc(fn, args) { const r = await fetch(`${url}/rest/v1/rpc/${fn}`, { method: 'POST', headers, body: JSON.stringify(args) }); if (!r.ok) throw new Error(`RPC ${fn} ${r.status} ${await r.text()}`); return r.json(); },
   };
 }
@@ -83,6 +84,11 @@ exports.handler = async (event) => {
         }
         return json(200, { ok: true });
       }
+      if (action === 'get-items') {
+        if (!orderId) return json(400, { ok: false, error: 'orderId requis.' });
+        const items = await db.get(`order_items?select=product_slug,name,unit_price,qty,line_total&order_id=eq.${encodeURIComponent(orderId)}`);
+        return json(200, { ok: true, items });
+      }
       if (action === 'update-order') {
         const f = JSON.parse(event.body || '{}').fields || {};
         if (!orderId) return json(400, { ok: false, error: 'orderId requis.' });
@@ -96,14 +102,56 @@ exports.handler = async (event) => {
           patch.shipping_address = (a && (a.rue || a.localite)) ? { rue: String(a.rue || '').trim(), numero: String(a.numero || '').trim(), npa: String(a.npa || '').trim(), localite: String(a.localite || '').trim(), pays: 'CH' } : null;
         }
         if ('note' in f) patch.note = f.note ? String(f.note).trim() : null;
-        if (f.total != null && f.total !== '' && !isNaN(Number(f.total))) {
+
+        // --- Édition des articles (recalcule sous-total/total + réconcilie le stock réservé) ---
+        if (Array.isArray(f.items)) {
+          const [ord] = await db.get(`orders?select=id,shipping_fee,discount,stock_reserved&id=eq.${encodeURIComponent(orderId)}`);
+          if (!ord) return json(404, { ok: false, error: 'Commande introuvable.' });
+          const newLines = []; let subtotal = 0;
+          for (const it of f.items) {
+            const name = String(it.name || '').trim().slice(0, 200);
+            if (!name) continue;
+            const qty = Math.max(1, Math.min(99, parseInt(it.qty, 10) || 1));
+            const price = Math.max(0, Math.round((Number(it.unit_price) || 0) * 100) / 100);
+            const slug = it.product_slug ? String(it.product_slug).trim() : null;
+            const line = Math.round(price * qty * 100) / 100;
+            subtotal += line;
+            newLines.push({ product_slug: slug, name, unit_price: price, qty, line_total: line });
+          }
+          if (!newLines.length) return json(400, { ok: false, error: 'La commande doit garder au moins un article.' });
+          subtotal = Math.round(subtotal * 100) / 100;
+
+          // Réconciliation du stock réservé, par produit, sur la différence de quantité.
+          if (ord.stock_reserved) {
+            const oldItems = await db.get(`order_items?select=product_slug,qty&order_id=eq.${encodeURIComponent(orderId)}`);
+            const oldMap = {}; oldItems.forEach((it) => { if (it.product_slug) oldMap[it.product_slug] = (oldMap[it.product_slug] || 0) + Number(it.qty || 0); });
+            const newMap = {}; newLines.forEach((l) => { if (l.product_slug) newMap[l.product_slug] = (newMap[l.product_slug] || 0) + l.qty; });
+            for (const slug of new Set([...Object.keys(oldMap), ...Object.keys(newMap)])) {
+              const delta = (newMap[slug] || 0) - (oldMap[slug] || 0);
+              if (delta > 0) { try { await db.rpc('reserve_stock', { p_slug: slug, p_qty: delta }); } catch (e) { /* best-effort */ } }
+              else if (delta < 0) { try { await db.rpc('release_stock', { p_slug: slug, p_qty: -delta }); } catch (e) { /* ignore */ } }
+            }
+          }
+
+          // Remplace les lignes.
+          await db.del(`order_items?order_id=eq.${encodeURIComponent(orderId)}`);
+          await db.post('order_items', newLines.map((l) => ({ ...l, order_id: orderId })), 'return=minimal');
+
+          const shippingFee = (f.shipping_fee != null && f.shipping_fee !== '') ? Math.max(0, Math.round(Number(f.shipping_fee) * 100) / 100) : Number(ord.shipping_fee || 0);
+          const discount = (f.discount != null && f.discount !== '') ? Math.max(0, Math.round(Number(f.discount) * 100) / 100) : Number(ord.discount || 0);
+          patch.subtotal = subtotal;
+          patch.shipping_fee = shippingFee;
+          patch.discount = discount;
+          patch.total = Math.max(0, Math.round((subtotal + shippingFee - discount) * 100) / 100);
+        } else if (f.total != null && f.total !== '' && !isNaN(Number(f.total))) {
+          // Ancien mode : total saisi à la main (sous-total déduit).
           const [o] = await db.get(`orders?select=shipping_fee&id=eq.${encodeURIComponent(orderId)}`);
           patch.total = Math.round(Number(f.total) * 100) / 100;
           patch.subtotal = Math.max(0, Math.round((patch.total - Number((o && o.shipping_fee) || 0)) * 100) / 100);
         }
         if (!Object.keys(patch).length) return json(400, { ok: false, error: 'Rien à modifier.' });
         await db.patch(`orders?id=eq.${encodeURIComponent(orderId)}`, patch);
-        return json(200, { ok: true });
+        return json(200, { ok: true, subtotal: patch.subtotal, total: patch.total });
       }
       if (action === 'resend-email') {
         if (!orderId) return json(400, { ok: false, error: 'orderId requis.' });
