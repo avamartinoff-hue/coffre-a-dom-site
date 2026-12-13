@@ -159,6 +159,9 @@
 
     root.querySelector('[data-logout]').addEventListener('click', function () { sb.auth.signOut(); });
 
+    // Crée la ligne profil si elle n'existe pas encore (sans écraser une existante).
+    sb.from('profiles').upsert({ id: user.id, email: user.email, full_name: name }, { onConflict: 'id', ignoreDuplicates: true });
+
     // Profil
     sb.from('profiles').select('full_name,phone').eq('id', user.id).maybeSingle().then(function (r) {
       var p = (r && r.data) || {};
