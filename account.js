@@ -34,6 +34,14 @@
     de: { tab_collection: 'Meine Sammlung', col_add: 'Karte hinzufügen', col_game: 'Spiel', col_pokemon: 'Pokémon', col_onepiece: 'One Piece', col_search_ph: 'Kartenname…', col_search: 'Suchen', col_no_res: 'Keine Karte gefunden.', col_qty: 'Menge', col_buy: 'Kaufpreis (CHF)', col_buy_hint: 'Optional — was du bezahlt hast (auch anderswo)', col_add_btn: 'Zur Sammlung hinzufügen', col_added: 'Karte hinzugefügt ✅', col_empty: 'Deine Sammlung ist leer. Füge deine erste Karte hinzu!', col_invested: 'Investiert', col_value: 'Aktueller Wert', col_gain: 'Wertzuwachs', col_items: 'Karten', col_market: 'Wert', col_sell: 'Verkaufen', col_del: 'Entfernen', col_del_confirm: 'Diese Karte aus der Sammlung entfernen?', col_update: 'Preise aktualisieren', col_updating: 'Aktualisierung…', col_updated: 'Werte aktualisiert ✅', col_sell_confirm: 'Eine Verkaufsanfrage für diese Karte an Coffre à Dom senden?', col_sell_done: 'Anfrage gesendet ✅ Wir melden uns.', col_period: 'Zeitraum', per_7d: '7 T', per_1m: '1 Monat', per_6m: '6 Monate', per_1y: '1 Jahr', per_all: 'Alles', col_chart_empty: 'Das Wertdiagramm baut sich Tag für Tag auf.', col_no_price: 'Kein Preis', col_evolution: 'Wertentwicklung' },
   };
   Object.keys(COL).forEach(function (k) { if (STR[k]) { Object.keys(COL[k]).forEach(function (kk) { STR[k][kk] = COL[k][kk]; }); } });
+  // Libellés « Mes événements » (Lot 3).
+  var EV = {
+    fr: { tab_events: 'Mes événements', ev_mine: 'Mes inscriptions', ev_upcoming: 'À venir', ev_none_mine: 'Vous n’êtes inscrit à aucun événement.', ev_none_up: 'Aucun événement à venir pour le moment.', ev_register: 'Je m’inscris', ev_unregister: 'Me désinscrire', ev_registered: 'Inscrit ✅', ev_done_reg: 'Inscription confirmée ✅', ev_done_unreg: 'Désinscription effectuée.', ev_confirm_unreg: 'Vous désinscrire de cet événement ?' },
+    en: { tab_events: 'My events', ev_mine: 'My registrations', ev_upcoming: 'Upcoming', ev_none_mine: 'You are not registered for any event.', ev_none_up: 'No upcoming events for now.', ev_register: 'Register', ev_unregister: 'Cancel', ev_registered: 'Registered ✅', ev_done_reg: 'Registration confirmed ✅', ev_done_unreg: 'Registration cancelled.', ev_confirm_unreg: 'Cancel your registration for this event?' },
+    it: { tab_events: 'I miei eventi', ev_mine: 'Le mie iscrizioni', ev_upcoming: 'In arrivo', ev_none_mine: 'Non sei iscritto a nessun evento.', ev_none_up: 'Nessun evento in arrivo per ora.', ev_register: 'Iscrivimi', ev_unregister: 'Disiscrivimi', ev_registered: 'Iscritto ✅', ev_done_reg: 'Iscrizione confermata ✅', ev_done_unreg: 'Iscrizione annullata.', ev_confirm_unreg: 'Annullare l’iscrizione a questo evento?' },
+    de: { tab_events: 'Meine Events', ev_mine: 'Meine Anmeldungen', ev_upcoming: 'Demnächst', ev_none_mine: 'Du bist für keinen Event angemeldet.', ev_none_up: 'Derzeit keine kommenden Events.', ev_register: 'Anmelden', ev_unregister: 'Abmelden', ev_registered: 'Angemeldet ✅', ev_done_reg: 'Anmeldung bestätigt ✅', ev_done_unreg: 'Anmeldung storniert.', ev_confirm_unreg: 'Anmeldung für diesen Event stornieren?' },
+  };
+  Object.keys(EV).forEach(function (k) { if (STR[k]) { Object.keys(EV[k]).forEach(function (kk) { STR[k][kk] = EV[k][kk]; }); } });
   var S = STR[L] || STR.fr;
 
   var chf = function (n) { return 'CHF ' + Number(n || 0).toFixed(2); };
@@ -178,7 +186,7 @@
     var user = session.user;
     var name = (user.user_metadata && user.user_metadata.full_name) || '';
     // Onglets (Lot 1). « Ma collection » et « Mes événements » viendront aux lots 2 et 3.
-    var TABS = [['profile', S.tab_profile], ['orders', S.tab_orders], ['collection', S.tab_collection], ['newsletter', S.tab_newsletter], ['security', S.tab_security]];
+    var TABS = [['profile', S.tab_profile], ['orders', S.tab_orders], ['collection', S.tab_collection], ['events', S.tab_events], ['newsletter', S.tab_newsletter], ['security', S.tab_security]];
     hero(
       '<div class="acc-dash__top"><p class="acc__hello">' + esc(S.hello) + (name ? ' ' + esc(name.split(' ')[0]) : '') + ' 👋<br><span class="acc__email">' + esc(user.email) + '</span></p>' +
       '<button type="button" class="btn btn--ghost btn--sm" data-logout>' + esc(S.logout) + '</button></div>' +
@@ -195,12 +203,14 @@
       navBtns.forEach(function (b) { b.classList.toggle('is-active', b.getAttribute('data-gotab') === id); });
       if (id === 'orders') renderOrdersPanel(sb, session, panel);
       else if (id === 'collection') renderCollectionPanel(sb, session, user, panel);
+      else if (id === 'events') renderEventsPanel(sb, user, panel);
       else if (id === 'newsletter') renderNewsletterPanel(session, panel);
       else if (id === 'security') { panel.innerHTML = '<div data-sec><p class="empty-note">' + esc(S.loading) + '</p></div>'; renderSecurity(sb, panel.querySelector('[data-sec]')); }
       else renderProfilePanel(sb, user, panel);
     }
     navBtns.forEach(function (b) { b.addEventListener('click', function () { activate(b.getAttribute('data-gotab')); }); });
-    activate('profile');
+    var hasRsvp = /[?&]rsvp=/.test(location.search); // bouton « Je m'inscris » de l'agenda
+    activate(hasRsvp ? 'events' : 'profile');
   }
 
   // ---- Onglet Profil (coordonnées + adresses de livraison/facturation) ----
@@ -423,6 +433,60 @@
     }
     load();
     snapshot(); // instantané du jour à l'ouverture
+  }
+
+  // ---- Onglet Mes événements (inscriptions RSVP) ----
+  function renderEventsPanel(sb, user, panel) {
+    panel.innerHTML = '<p class="empty-note">' + esc(S.loading) + '</p>';
+    var todayIso = new Date().toISOString().slice(0, 10);
+    var upcoming = [], mine = {};
+    var rsvpSlug = (location.search.match(/[?&]rsvp=([^&]+)/) || [])[1];
+    if (rsvpSlug) rsvpSlug = decodeURIComponent(rsvpSlug);
+    function evMeta(e) { return [frDate(e.date), e.time, e.place].filter(Boolean).join(' · '); }
+    function evCard(e, registered) {
+      return '<div class="ev-item" data-slug="' + esc(e.slug) + '"><span class="ev-item__emoji">' + (e.cover || '📅') + '</span>' +
+        '<div class="ev-item__body"><b>' + esc(e.title) + '</b>' + (e.date ? '<span class="col-card__meta">' + esc(evMeta(e)) + '</span>' : '') + '</div>' +
+        (registered ? '<button type="button" class="linkbtn linkbtn--danger" data-unreg>' + esc(S.ev_unregister) + '</button>'
+          : '<button type="button" class="btn btn--gold btn--sm" data-reg>' + esc(S.ev_register) + '</button>') + '</div>';
+    }
+    function render(msg, ok) {
+      var mineList = upcoming.filter(function (e) { return mine[e.slug]; }).concat(
+        Object.keys(mine).filter(function (s) { return !upcoming.some(function (e) { return e.slug === s; }); }).map(function (s) { return { slug: s, title: mine[s].event_title || s, date: '' }; })
+      );
+      var toCome = upcoming.filter(function (e) { return !mine[e.slug]; });
+      panel.innerHTML = msgHtml(msg, ok) +
+        '<h4 class="acc-sub">' + esc(S.ev_mine) + '</h4>' +
+        (mineList.length ? '<div class="ev-list">' + mineList.map(function (e) { return evCard(e, true); }).join('') + '</div>' : '<p class="empty-note">' + esc(S.ev_none_mine) + '</p>') +
+        '<h4 class="acc-sub acc-sub--mt">' + esc(S.ev_upcoming) + '</h4>' +
+        (toCome.length ? '<div class="ev-list">' + toCome.map(function (e) { return evCard(e, false); }).join('') : '<p class="empty-note">' + esc(S.ev_none_up) + '</p>') +
+        (toCome.length ? '</div>' : '');
+      panel.querySelectorAll('[data-reg]').forEach(function (b) { b.addEventListener('click', function () { doRegister(b.closest('[data-slug]').getAttribute('data-slug')); }); });
+      panel.querySelectorAll('[data-unreg]').forEach(function (b) { b.addEventListener('click', function () { if (!confirm(S.ev_confirm_unreg)) return; doUnregister(b.closest('[data-slug]').getAttribute('data-slug')); }); });
+    }
+    function doRegister(slug) {
+      var ev = upcoming.filter(function (e) { return e.slug === slug; })[0];
+      sb.from('event_registrations').insert({ user_id: user.id, event_slug: slug, event_title: ev ? ev.title : slug, seats: 1 }).then(function (r) {
+        if (!r.error) { mine[slug] = { event_title: ev ? ev.title : slug }; render(S.ev_done_reg, true); } else render(S.neterr, false);
+      });
+    }
+    function doUnregister(slug) {
+      sb.from('event_registrations').delete().eq('user_id', user.id).eq('event_slug', slug).then(function (r) {
+        if (!r.error) { delete mine[slug]; render(S.ev_done_unreg, true); } else render(S.neterr, false);
+      });
+    }
+    function clearRsvpUrl() { try { history.replaceState(null, '', location.pathname); } catch (e) {} }
+    Promise.all([
+      sb.from('events').select('slug,title,date,time,place,cover').eq('visible', true).gte('date', todayIso).order('date', { ascending: true }),
+      sb.from('event_registrations').select('event_slug,event_title,seats').eq('user_id', user.id),
+    ]).then(function (res) {
+      upcoming = (res[0] && res[0].data) || [];
+      ((res[1] && res[1].data) || []).forEach(function (r) { mine[r.event_slug] = { event_title: r.event_title, seats: r.seats }; });
+      if (rsvpSlug && !mine[rsvpSlug] && upcoming.some(function (e) { return e.slug === rsvpSlug; })) {
+        var s = rsvpSlug; rsvpSlug = null; clearRsvpUrl(); doRegister(s); return;
+      }
+      if (rsvpSlug) { rsvpSlug = null; clearRsvpUrl(); }
+      render();
+    }).catch(function () { panel.innerHTML = '<p class="empty-note">' + esc(S.neterr) + '</p>'; });
   }
 
   // ---- Section Sécurité (2FA TOTP) ----

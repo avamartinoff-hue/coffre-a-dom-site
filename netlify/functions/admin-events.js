@@ -71,6 +71,29 @@ exports.handler = async (event) => {
       return json(200, { ok: true, event: created });
     }
 
+    if (action === 'registrations') {
+      // Inscrits (RSVP). Optionnel : ?slug pour un seul événement.
+      let regs;
+      try {
+        const flt = body.slug ? `&event_slug=eq.${encodeURIComponent(body.slug)}` : '';
+        regs = await db.get(`event_registrations?select=*&order=created_at.desc${flt}`);
+      } catch (e) { return json(200, { ok: false, error: 'Table event_registrations absente. As-tu joué supabase/account-events.sql ?' }); }
+      // Coordonnées depuis profiles
+      const ids = [...new Set(regs.map((r) => r.user_id).filter(Boolean))];
+      let profById = {};
+      if (ids.length) {
+        try {
+          const list = ids.map((i) => `"${i}"`).join(',');
+          const profs = await db.get(`profiles?select=id,email,full_name,phone&id=in.(${list})`);
+          profs.forEach((p) => { profById[p.id] = p; });
+        } catch (e) { /* profiles facultatif */ }
+      }
+      const rows = regs.map((r) => { const p = profById[r.user_id] || {}; return { ...r, email: p.email || null, full_name: p.full_name || null, phone: p.phone || null }; });
+      const counts = {};
+      regs.forEach((r) => { counts[r.event_slug] = (counts[r.event_slug] || 0) + (r.seats || 1); });
+      return json(200, { ok: true, registrations: rows, counts });
+    }
+
     if (action === 'update') {
       if (!body.slug) return json(400, { ok: false, error: 'slug requis.' });
       await db.patch(`events?slug=eq.${encodeURIComponent(body.slug)}`, clean(body.fields || {}));

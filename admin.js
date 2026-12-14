@@ -2133,29 +2133,56 @@
   }
 
   /* ========== ÉVÉNEMENTS (agenda) ========== */
-  var EV = { list: [], bound: false };
+  var EV = { list: [], bound: false, counts: {}, regs: [] };
   function loadEvtAdmin() {
     panels.evenements.innerHTML = '<p class="empty">Chargement…</p>';
-    api('POST', 'admin-events', { action: 'list' }).then(function (d) {
+    Promise.all([
+      api('POST', 'admin-events', { action: 'list' }),
+      api('POST', 'admin-events', { action: 'registrations' }).catch(function () { return null; }),
+    ]).then(function (res) {
+      var d = res[0];
       if (!d || !d.ok) { panels.evenements.innerHTML = '<p class="empty">' + esc((d && d.error) || 'Erreur.') + '</p>'; return; }
-      EV.list = d.events || []; renderEvtAdmin(); bindEvtAdmin();
+      EV.list = d.events || [];
+      var rg = res[1];
+      EV.counts = (rg && rg.ok && rg.counts) || {};
+      EV.regs = (rg && rg.ok && rg.registrations) || [];
+      renderEvtAdmin(); bindEvtAdmin();
     }).catch(function () { panels.evenements.innerHTML = '<p class="empty">Erreur réseau.</p>'; });
   }
   function renderEvtAdmin() {
     var today = new Date().toISOString().slice(0, 10);
     var rows = EV.list.length ? EV.list.map(function (e) {
       var past = (e.date || '') < today;
+      var n = EV.counts[e.slug] || 0;
       return '<tr' + (past ? ' class="cx-auto"' : '') + '><td>' + esc((e.date || '').slice(0, 10)) + (e.time ? ' · ' + esc(e.time) : '') + '</td>' +
         '<td>' + (e.cover ? esc(e.cover) + ' ' : '') + esc(e.title) + (past ? ' <em class="seo-hint">passé</em>' : '') + '</td>' +
         '<td>' + esc(e.place || '') + '</td>' +
         '<td>' + (e.visible !== false ? '✅' : '🚫') + '</td>' +
+        '<td>' + (n ? '<button type="button" class="btn btn--ghost btn--sm" data-evregs="' + esc(e.slug) + '">👥 ' + n + '</button>' : '<span class="seo-hint">0</span>') + '</td>' +
         '<td class="rc-octa"><button type="button" class="btn btn--ghost btn--sm" data-evedit="' + esc(e.slug) + '">Modifier</button>' +
         '<button type="button" class="btn btn--ghost btn--sm rc-del" data-evdel="' + esc(e.slug) + '" title="Supprimer">🗑️</button></td></tr>';
-    }).join('') : '<tr><td colspan="5" class="empty">Aucun événement. Créez-en un.</td></tr>';
+    }).join('') : '<tr><td colspan="6" class="empty">Aucun événement. Créez-en un.</td></tr>';
     panels.evenements.innerHTML =
       '<div class="promo-head"><p class="ord-stage__hint">Événements de l\'agenda public (<b>/agenda/</b>). Après modification, cliquez « 🚀 Mettre en ligne » pour publier sur le site.</p>' +
       '<button type="button" class="btn btn--gold btn--sm" data-evnew>+ Nouvel événement</button></div>' +
-      '<div class="rc-tablewrap"><table class="rc-table"><thead><tr><th>Date</th><th>Titre</th><th>Lieu</th><th>Visible</th><th></th></tr></thead><tbody>' + rows + '</tbody></table></div>';
+      '<div class="rc-tablewrap"><table class="rc-table"><thead><tr><th>Date</th><th>Titre</th><th>Lieu</th><th>Visible</th><th>Inscrits</th><th></th></tr></thead><tbody>' + rows + '</tbody></table></div>';
+  }
+  function evtRegsModal(slug) {
+    var ev = EV.list.filter(function (x) { return x.slug === slug; })[0] || { title: slug };
+    var regs = EV.regs.filter(function (r) { return r.event_slug === slug; });
+    var ov = document.createElement('div'); ov.className = 'modal-ov';
+    var rows = regs.length ? regs.map(function (r) {
+      var when = (r.created_at || '').slice(0, 10);
+      return '<tr><td>' + esc(r.full_name || '—') + '</td><td>' + (r.email ? '<a href="mailto:' + esc(r.email) + '">' + esc(r.email) + '</a>' : '—') + '</td><td>' + esc(r.phone || '—') + '</td><td>' + (r.seats || 1) + '</td><td>' + esc(when) + '</td></tr>';
+    }).join('') : '<tr><td colspan="5" class="empty">Aucun inscrit.</td></tr>';
+    var emails = regs.map(function (r) { return r.email; }).filter(Boolean).join(', ');
+    ov.innerHTML = '<div class="modal modal--lg"><button class="modal__x" data-mx>✕</button>' +
+      '<h3>Inscrits — ' + esc(ev.title) + '</h3>' +
+      '<div class="rc-tablewrap"><table class="rc-table"><thead><tr><th>Nom</th><th>E-mail</th><th>Tél.</th><th>Places</th><th>Le</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
+      (emails ? '<label class="field"><span>Tous les e-mails (copier-coller)</span><textarea rows="2" readonly>' + esc(emails) + '</textarea></label>' : '') +
+      '</div>';
+    document.body.appendChild(ov);
+    ov.addEventListener('click', function (e) { if (e.target === ov || e.target.hasAttribute('data-mx')) ov.remove(); });
   }
   function evtModal(ev) {
     ev = ev || {}; var isNew = !ev.slug;
@@ -2194,6 +2221,7 @@
     if (EV.bound) return; EV.bound = true;
     panels.evenements.addEventListener('click', function (e) {
       if (e.target.closest('[data-evnew]')) { evtModal(null); return; }
+      var rg = e.target.closest('[data-evregs]'); if (rg) { evtRegsModal(rg.getAttribute('data-evregs')); return; }
       var ed = e.target.closest('[data-evedit]'); if (ed) { var ev = EV.list.filter(function (x) { return x.slug === ed.getAttribute('data-evedit'); })[0]; if (ev) evtModal(ev); return; }
       var dl = e.target.closest('[data-evdel]'); if (dl) {
         if (!confirm('Supprimer cet événement ?')) return;

@@ -494,6 +494,12 @@ function postCard(post) {
 }
 
 function eventCard(ev) {
+  const todayIso = new Date().toISOString().slice(0, 10);
+  const isUpcoming = (ev.date || '') >= todayIso;
+  const rsvpLbl = { fr: 'Je m’inscris', en: 'Register', it: 'Iscrivimi', de: 'Anmelden' }[LANG] || 'Je m’inscris';
+  const rsvp = isUpcoming
+    ? `<a class="btn btn--gold btn--sm ecard__rsvp" href="${BASE()}/mon-compte/?rsvp=${encodeURIComponent(ev.slug)}">${rsvpLbl}</a>`
+    : '';
   return `<article class="ecard">
     <div class="ecard__date"><span class="ecard__emoji">${ico(ev.cover || '📅')}</span></div>
     <div class="ecard__body">
@@ -501,7 +507,7 @@ function eventCard(ev) {
       <p class="ecard__meta">${ico('🗓️')} ${frDate(ev.date)} · ${esc(evL(ev, 'time'))} · ${ico('📍')} ${esc(evL(ev, 'place'))}</p>
       <p>${esc(evL(ev, 'excerpt'))}</p>
       <p class="ecard__price">${esc(evL(ev, 'price'))}</p>
-      <a class="link-arrow" href="${eventUrl(ev.slug)}">${t('event.details')} <span>→</span></a>
+      <div class="ecard__actions"><a class="link-arrow" href="${eventUrl(ev.slug)}">${t('event.details')} <span>→</span></a>${rsvp}</div>
     </div>
   </article>`;
 }
