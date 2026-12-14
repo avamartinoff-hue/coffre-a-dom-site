@@ -728,7 +728,7 @@
       var catHtml = Object.keys(picked).map(function (k) {
         var it = picked[k];
         return '<div class="no-line"><span class="no-line__n">' + esc(it.name) + '</span>' +
-          '<span class="no-line__p">' + chf(it.price) + '</span>' +
+          '<span class="no-line__p">' + (it.base && it.base > it.price ? '<s class="no-res__old">' + chf(it.base) + '</s> ' : '') + chf(it.price) + '</span>' +
           '<input class="no-qty" type="number" min="1" max="99" value="' + it.qty + '" data-nqty="' + esc(k) + '">' +
           '<button class="linkbtn" data-ndel="' + esc(k) + '">✕</button></div>';
       }).join('');
@@ -787,7 +787,7 @@
       var add = e.target.closest('[data-nadd]');
       if (add) {
         var slug = add.getAttribute('data-nadd'); var p = PRODUCTS.filter(function (x) { return x.slug === slug; })[0];
-        if (p) { if (picked[slug]) picked[slug].qty++; else picked[slug] = { name: p.name, price: effPrice(p), qty: 1 }; renderCart(); }
+        if (p) { if (picked[slug]) picked[slug].qty++; else picked[slug] = { name: p.name, price: effPrice(p), base: isPromo(p) ? Number(p.price) : null, qty: 1 }; renderCart(); }
         ov.querySelector('[data-nsearch]').value = ''; results.hidden = true; results.innerHTML = ''; return;
       }
       var del = e.target.closest('[data-ndel]');
