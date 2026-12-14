@@ -297,6 +297,17 @@
   /* ========== COMMANDES (suivi par étapes) ========== */
   var STATUS = { pending: '⏳ En attente', paid: '✅ Payée', failed: '❌ Échec', cancelled: '🚫 Annulée' };
   var ORDERS = [], PROMOS = [];
+  // Annuaire clients agrégé (commandes + comptes Mon Coffre + paniers) pour l'autocomplétion.
+  var CONTACTS = null, CONTACTS_LOADING = false;
+  function loadContacts(cb) {
+    if (CONTACTS) { if (cb) cb(CONTACTS); return; }
+    if (CONTACTS_LOADING) return;
+    CONTACTS_LOADING = true;
+    api('POST', 'admin-contacts', {}).then(function (r) {
+      CONTACTS_LOADING = false;
+      if (r && r.ok && Array.isArray(r.contacts)) { CONTACTS = r.contacts; if (cb) cb(CONTACTS); }
+    }).catch(function () { CONTACTS_LOADING = false; });
+  }
   // Étape de traitement d'une commande
   function orderStage(o) {
     if (o.payment_status === 'cancelled' || o.payment_status === 'failed') return 'archived';
@@ -651,16 +662,21 @@
     var manual = []; // articles hors catalogue : [{ name, price, qty }]
 
     /* Autocomplétion client : dès les premières lettres (nom OU e-mail), on propose
-       les clients déjà connus (commandes chargées) et on remplit nom + e-mail + tél
-       en un clic. Gain de temps pour un client récurrent (événement, etc.). */
+       les clients connus et on remplit nom + e-mail + tél en un clic. La source est
+       l'annuaire agrégé (commandes + comptes Mon Coffre + paniers) via admin-contacts ;
+       en attendant son chargement, repli immédiat sur les commandes déjà chargées. */
     (function () {
-      var seen = {}, CLIENTS = [];
-      for (var i = 0; i < ORDERS.length; i++) {
-        var o = ORDERS[i], em = (o.email || '').trim().toLowerCase();
-        if (!em || seen[em]) continue; seen[em] = 1;
-        CLIENTS.push({ email: (o.email || '').trim(), name: o.full_name || '', phone: o.phone || '' });
+      loadContacts(); // charge l'annuaire complet en arrière-plan (1re fois)
+      function ordersClients() {
+        var seen = {}, out = [];
+        for (var i = 0; i < ORDERS.length; i++) {
+          var o = ORDERS[i], em = (o.email || '').trim().toLowerCase();
+          if (!em || seen[em]) continue; seen[em] = 1;
+          out.push({ email: (o.email || '').trim(), name: o.full_name || '', phone: o.phone || '' });
+        }
+        return out;
       }
-      if (!CLIENTS.length) return;
+      function clients() { return (CONTACTS && CONTACTS.length) ? CONTACTS : ordersClients(); }
       function fill(c) {
         ov.querySelector('[data-nf="nom"]').value = c.name || '';
         ov.querySelector('[data-nf="email"]').value = c.email || '';
@@ -676,7 +692,7 @@
         input.addEventListener('input', function () {
           var q = input.value.trim().toLowerCase();
           if (q.length < 1) { hide(); return; }
-          var list = CLIENTS.filter(function (c) {
+          var list = clients().filter(function (c) {
             return (c.name || '').toLowerCase().indexOf(q) !== -1 || (c.email || '').toLowerCase().indexOf(q) !== -1;
           }).slice(0, 6);
           if (!list.length) { hide(); return; }
