@@ -26,6 +26,14 @@
     de: { tab_profile: 'Profil', tab_orders: 'Meine Einkäufe', tab_newsletter: 'Newsletter', tab_security: 'Sicherheit', ship_addr: 'Lieferadresse', bill_addr: 'Rechnungsadresse', bill_same: 'Gleich wie Lieferadresse', street: 'Strasse', num: 'Nr.', npa: 'PLZ', city: 'Ort', country: 'Land', newsletter: 'Newsletter', nl_intro: 'Erhalte Neuheiten, Angebote und Events vom Coffre.', nl_sub: 'Du bist für den Newsletter angemeldet.', nl_unsub: 'Du bist nicht für den Newsletter angemeldet.', nl_subscribe: 'Anmelden', nl_unsubscribe: 'Abmelden', nl_done_sub: 'Anmeldung bestätigt ✅', nl_done_unsub: 'Abgemeldet.', nl_unavailable: 'Newsletter zurzeit nicht verfügbar.' },
   };
   Object.keys(EXTRA).forEach(function (k) { if (STR[k]) { Object.keys(EXTRA[k]).forEach(function (kk) { STR[k][kk] = EXTRA[k][kk]; }); } });
+  // Libellés « Ma collection » (Lot 2).
+  var COL = {
+    fr: { tab_collection: 'Ma collection', col_add: 'Ajouter une carte', col_game: 'Jeu', col_pokemon: 'Pokémon', col_onepiece: 'One Piece', col_search_ph: 'Nom de la carte…', col_search: 'Chercher', col_no_res: 'Aucune carte trouvée.', col_qty: 'Quantité', col_buy: 'Prix d’achat (CHF)', col_buy_hint: 'Facultatif — ce que vous l’avez payé (même ailleurs)', col_add_btn: 'Ajouter à ma collection', col_added: 'Carte ajoutée ✅', col_empty: 'Votre collection est vide. Ajoutez votre première carte !', col_invested: 'Investi', col_value: 'Valeur actuelle', col_gain: 'Plus-value', col_items: 'cartes', col_market: 'Valeur', col_sell: 'Vendre', col_del: 'Retirer', col_del_confirm: 'Retirer cette carte de votre collection ?', col_update: 'Rafraîchir les cotes', col_updating: 'Mise à jour…', col_updated: 'Valeurs mises à jour ✅', col_sell_confirm: 'Envoyer une demande de revente de cette carte à Coffre à Dom ?', col_sell_done: 'Demande envoyée ✅ Nous revenons vers vous.', col_period: 'Période', per_7d: '7 j', per_1m: '1 mois', per_6m: '6 mois', per_1y: '1 an', per_all: 'Tout', col_chart_empty: 'Le graphique de valeur se construira jour après jour.', col_no_price: 'Non coté', col_evolution: 'Évolution de la valeur' },
+    en: { tab_collection: 'My collection', col_add: 'Add a card', col_game: 'Game', col_pokemon: 'Pokémon', col_onepiece: 'One Piece', col_search_ph: 'Card name…', col_search: 'Search', col_no_res: 'No card found.', col_qty: 'Quantity', col_buy: 'Purchase price (CHF)', col_buy_hint: 'Optional — what you paid (even elsewhere)', col_add_btn: 'Add to my collection', col_added: 'Card added ✅', col_empty: 'Your collection is empty. Add your first card!', col_invested: 'Invested', col_value: 'Current value', col_gain: 'Gain', col_items: 'cards', col_market: 'Value', col_sell: 'Sell', col_del: 'Remove', col_del_confirm: 'Remove this card from your collection?', col_update: 'Refresh prices', col_updating: 'Updating…', col_updated: 'Values updated ✅', col_sell_confirm: 'Send a resale request for this card to Coffre à Dom?', col_sell_done: 'Request sent ✅ We’ll get back to you.', col_period: 'Period', per_7d: '7 d', per_1m: '1 month', per_6m: '6 months', per_1y: '1 year', per_all: 'All', col_chart_empty: 'The value chart will build up day by day.', col_no_price: 'Not priced', col_evolution: 'Value over time' },
+    it: { tab_collection: 'La mia collezione', col_add: 'Aggiungi una carta', col_game: 'Gioco', col_pokemon: 'Pokémon', col_onepiece: 'One Piece', col_search_ph: 'Nome della carta…', col_search: 'Cerca', col_no_res: 'Nessuna carta trovata.', col_qty: 'Quantità', col_buy: 'Prezzo d’acquisto (CHF)', col_buy_hint: 'Facoltativo — quanto l’hai pagata (anche altrove)', col_add_btn: 'Aggiungi alla collezione', col_added: 'Carta aggiunta ✅', col_empty: 'La tua collezione è vuota. Aggiungi la prima carta!', col_invested: 'Investito', col_value: 'Valore attuale', col_gain: 'Plusvalore', col_items: 'carte', col_market: 'Valore', col_sell: 'Vendi', col_del: 'Rimuovi', col_del_confirm: 'Rimuovere questa carta dalla collezione?', col_update: 'Aggiorna le quotazioni', col_updating: 'Aggiornamento…', col_updated: 'Valori aggiornati ✅', col_sell_confirm: 'Inviare una richiesta di vendita di questa carta a Coffre à Dom?', col_sell_done: 'Richiesta inviata ✅ Ti ricontattiamo.', col_period: 'Periodo', per_7d: '7 g', per_1m: '1 mese', per_6m: '6 mesi', per_1y: '1 anno', per_all: 'Tutto', col_chart_empty: 'Il grafico del valore si costruirà giorno dopo giorno.', col_no_price: 'Non quotata', col_evolution: 'Andamento del valore' },
+    de: { tab_collection: 'Meine Sammlung', col_add: 'Karte hinzufügen', col_game: 'Spiel', col_pokemon: 'Pokémon', col_onepiece: 'One Piece', col_search_ph: 'Kartenname…', col_search: 'Suchen', col_no_res: 'Keine Karte gefunden.', col_qty: 'Menge', col_buy: 'Kaufpreis (CHF)', col_buy_hint: 'Optional — was du bezahlt hast (auch anderswo)', col_add_btn: 'Zur Sammlung hinzufügen', col_added: 'Karte hinzugefügt ✅', col_empty: 'Deine Sammlung ist leer. Füge deine erste Karte hinzu!', col_invested: 'Investiert', col_value: 'Aktueller Wert', col_gain: 'Wertzuwachs', col_items: 'Karten', col_market: 'Wert', col_sell: 'Verkaufen', col_del: 'Entfernen', col_del_confirm: 'Diese Karte aus der Sammlung entfernen?', col_update: 'Preise aktualisieren', col_updating: 'Aktualisierung…', col_updated: 'Werte aktualisiert ✅', col_sell_confirm: 'Eine Verkaufsanfrage für diese Karte an Coffre à Dom senden?', col_sell_done: 'Anfrage gesendet ✅ Wir melden uns.', col_period: 'Zeitraum', per_7d: '7 T', per_1m: '1 Monat', per_6m: '6 Monate', per_1y: '1 Jahr', per_all: 'Alles', col_chart_empty: 'Das Wertdiagramm baut sich Tag für Tag auf.', col_no_price: 'Kein Preis', col_evolution: 'Wertentwicklung' },
+  };
+  Object.keys(COL).forEach(function (k) { if (STR[k]) { Object.keys(COL[k]).forEach(function (kk) { STR[k][kk] = COL[k][kk]; }); } });
   var S = STR[L] || STR.fr;
 
   var chf = function (n) { return 'CHF ' + Number(n || 0).toFixed(2); };
@@ -170,7 +178,7 @@
     var user = session.user;
     var name = (user.user_metadata && user.user_metadata.full_name) || '';
     // Onglets (Lot 1). « Ma collection » et « Mes événements » viendront aux lots 2 et 3.
-    var TABS = [['profile', S.tab_profile], ['orders', S.tab_orders], ['newsletter', S.tab_newsletter], ['security', S.tab_security]];
+    var TABS = [['profile', S.tab_profile], ['orders', S.tab_orders], ['collection', S.tab_collection], ['newsletter', S.tab_newsletter], ['security', S.tab_security]];
     hero(
       '<div class="acc-dash__top"><p class="acc__hello">' + esc(S.hello) + (name ? ' ' + esc(name.split(' ')[0]) : '') + ' 👋<br><span class="acc__email">' + esc(user.email) + '</span></p>' +
       '<button type="button" class="btn btn--ghost btn--sm" data-logout>' + esc(S.logout) + '</button></div>' +
@@ -186,6 +194,7 @@
     function activate(id) {
       navBtns.forEach(function (b) { b.classList.toggle('is-active', b.getAttribute('data-gotab') === id); });
       if (id === 'orders') renderOrdersPanel(sb, session, panel);
+      else if (id === 'collection') renderCollectionPanel(sb, session, user, panel);
       else if (id === 'newsletter') renderNewsletterPanel(session, panel);
       else if (id === 'security') { panel.innerHTML = '<div data-sec><p class="empty-note">' + esc(S.loading) + '</p></div>'; renderSecurity(sb, panel.querySelector('[data-sec]')); }
       else renderProfilePanel(sb, user, panel);
@@ -273,6 +282,147 @@
       if (!d || !d.ok) { draw(false, false, S.neterr, false); return; }
       draw(!!d.subscribed, !!d.unavailable, '', false);
     }).catch(function () { draw(false, false, S.neterr, false); });
+  }
+
+  // ---- Graphique de valeur (SVG, sans dépendance) ----
+  function chartSvg(points, period) {
+    var now = Date.now(), DAY = 864e5, cut = null;
+    if (period === '7d') cut = now - 7 * DAY; else if (period === '1m') cut = now - 30 * DAY;
+    else if (period === '6m') cut = now - 182 * DAY; else if (period === '1y') cut = now - 365 * DAY;
+    var pts = points.filter(function (p) { return !cut || new Date(p.d).getTime() >= cut; });
+    if (pts.length < 2) return '<p class="empty-note">' + esc(S.col_chart_empty) + '</p>';
+    var W = 560, Hh = 180, pad = 36;
+    var vals = pts.map(function (p) { return p.m; });
+    var min = Math.min.apply(null, vals), max = Math.max.apply(null, vals);
+    if (min === max) { min = min * 0.9; max = max * 1.1 || 1; }
+    var x0 = new Date(pts[0].d).getTime(), x1 = new Date(pts[pts.length - 1].d).getTime();
+    function X(d) { var t = new Date(d).getTime(); return x1 === x0 ? pad : pad + (t - x0) / (x1 - x0) * (W - 2 * pad); }
+    function Y(v) { return Hh - pad - (v - min) / (max - min) * (Hh - 2 * pad); }
+    var line = pts.map(function (p, i) { return (i ? 'L' : 'M') + X(p.d).toFixed(1) + ' ' + Y(p.m).toFixed(1); }).join(' ');
+    var area = 'M' + X(pts[0].d).toFixed(1) + ' ' + (Hh - pad) + ' ' + pts.map(function (p) { return 'L' + X(p.d).toFixed(1) + ' ' + Y(p.m).toFixed(1); }).join(' ') + ' L' + X(pts[pts.length - 1].d).toFixed(1) + ' ' + (Hh - pad) + ' Z';
+    var last = pts[pts.length - 1];
+    return '<svg class="col-chart" viewBox="0 0 ' + W + ' ' + Hh + '" role="img">' +
+      '<path d="' + area + '" fill="rgba(234,147,0,.14)"/>' +
+      '<path d="' + line + '" fill="none" stroke="var(--gold)" stroke-width="2" stroke-linejoin="round"/>' +
+      '<circle cx="' + X(last.d).toFixed(1) + '" cy="' + Y(last.m).toFixed(1) + '" r="3.5" fill="var(--gold-2)"/>' +
+      '<text x="4" y="14" fill="var(--muted)" font-size="11">' + esc(chf(max)) + '</text>' +
+      '<text x="4" y="' + (Hh - pad + 4) + '" fill="var(--muted)" font-size="11">' + esc(chf(min)) + '</text>' +
+      '<text x="' + (W - 4) + '" y="' + (Hh - 6) + '" fill="var(--muted)" font-size="11" text-anchor="end">' + esc(frDate(last.d)) + '</text>' +
+      '</svg>';
+  }
+
+  // ---- Onglet Ma collection (cartes + valeur + plus-value + revente) ----
+  function renderCollectionPanel(sb, session, user, panel) {
+    panel.innerHTML = '<p class="empty-note">' + esc(S.loading) + '</p>';
+    var items = [], snaps = [], period = '1m';
+    function totals() { var m = 0, b = 0; items.forEach(function (it) { var q = Math.max(1, it.qty || 1); if (it.market_chf != null) m += it.market_chf * q; if (it.buy_price_chf != null) b += it.buy_price_chf * q; }); return { m: m, b: b }; }
+    function render(msg, ok) {
+      var t = totals(), gain = t.m - t.b, pct = t.b > 0 ? Math.round(gain / t.b * 100) : null;
+      panel.innerHTML =
+        '<div class="col-sum">' +
+          '<div class="col-sum__cell"><span>' + esc(S.col_invested) + '</span><b>' + chf(t.b) + '</b></div>' +
+          '<div class="col-sum__cell"><span>' + esc(S.col_value) + '</span><b>' + chf(t.m) + '</b></div>' +
+          '<div class="col-sum__cell ' + (gain >= 0 ? 'is-up' : 'is-down') + '"><span>' + esc(S.col_gain) + '</span><b>' + (gain >= 0 ? '+' : '') + chf(gain) + (pct != null ? ' (' + (gain >= 0 ? '+' : '') + pct + '%)' : '') + '</b></div>' +
+          '<div class="col-sum__cell"><span>' + esc(S.col_items) + '</span><b>' + items.length + '</b></div>' +
+        '</div>' + msgHtml(msg, ok) +
+        '<div class="col-chartbox"><div class="col-chart-head"><h4 class="acc-sub">' + esc(S.col_evolution) + '</h4>' +
+          '<div class="col-periods">' + ['7d', '1m', '6m', '1y', 'all'].map(function (p) { return '<button type="button" class="col-per' + (p === period ? ' is-active' : '') + '" data-per="' + p + '">' + esc(S['per_' + p]) + '</button>'; }).join('') + '</div></div>' +
+          '<div data-chart>' + chartSvg(snaps, period) + '</div></div>' +
+        '<div class="col-actions"><button class="btn btn--gold btn--sm" data-add-card>+ ' + esc(S.col_add) + '</button>' +
+          (items.length ? '<button class="btn btn--ghost btn--sm" data-reprice>' + esc(S.col_update) + '</button>' : '') + '</div>' +
+        '<div data-addform></div>' +
+        '<div class="col-list">' + (items.length ? items.map(itemCard).join('') : '<p class="empty-note">' + esc(S.col_empty) + '</p>') + '</div>';
+      panel.querySelectorAll('[data-per]').forEach(function (b) { b.addEventListener('click', function () { period = b.getAttribute('data-per'); panel.querySelector('[data-chart]').innerHTML = chartSvg(snaps, period); panel.querySelectorAll('[data-per]').forEach(function (x) { x.classList.toggle('is-active', x.getAttribute('data-per') === period); }); }); });
+      panel.querySelector('[data-add-card]').addEventListener('click', function () { addForm(); });
+      var rp = panel.querySelector('[data-reprice]'); if (rp) rp.addEventListener('click', reprice);
+      wireItems();
+    }
+    function itemCard(it) {
+      var q = Math.max(1, it.qty || 1);
+      var val = it.market_chf != null ? it.market_chf * q : null, buy = it.buy_price_chf != null ? it.buy_price_chf * q : null;
+      var gain = (val != null && buy != null) ? val - buy : null;
+      return '<div class="col-card" data-id="' + esc(it.id) + '">' +
+        (it.image ? '<img class="col-card__img" src="' + esc(it.image) + '" alt="" loading="lazy">' : '<div class="col-card__img col-card__img--ph">🂠</div>') +
+        '<div class="col-card__body"><b class="col-card__name">' + esc(it.card_name) + '</b>' +
+        '<span class="col-card__meta">' + esc([it.set_name, it.number].filter(Boolean).join(' · ')) + (q > 1 ? ' · ×' + q : '') + '</span>' +
+        '<div class="col-card__nums"><span>' + esc(S.col_market) + ' : <b>' + (val != null ? chf(val) : esc(S.col_no_price)) + '</b></span>' +
+        (buy != null ? '<span>' + esc(S.col_invested) + ' : ' + chf(buy) + '</span>' : '') +
+        (gain != null ? '<span class="' + (gain >= 0 ? 'is-up' : 'is-down') + '">' + (gain >= 0 ? '+' : '') + chf(gain) + '</span>' : '') +
+        '</div></div>' +
+        '<div class="col-card__act"><button type="button" class="linkbtn" data-sell>' + esc(S.col_sell) + '</button><button type="button" class="linkbtn linkbtn--danger" data-del>' + esc(S.col_del) + '</button></div></div>';
+    }
+    function wireItems() {
+      panel.querySelectorAll('.col-card').forEach(function (card) {
+        var id = card.getAttribute('data-id'), it = items.filter(function (x) { return String(x.id) === String(id); })[0]; if (!it) return;
+        card.querySelector('[data-sell]').addEventListener('click', function () { sell(it); });
+        card.querySelector('[data-del]').addEventListener('click', function () { if (!confirm(S.col_del_confirm)) return; sb.from('collection_items').delete().eq('id', it.id).then(function () { items = items.filter(function (x) { return x.id !== it.id; }); render(); snapshot(); }); });
+      });
+    }
+    function addForm() {
+      var box = panel.querySelector('[data-addform]');
+      box.innerHTML = '<div class="col-add"><div class="col-add__row">' +
+        '<select data-cgame><option value="pokemon">' + esc(S.col_pokemon) + '</option><option value="onepiece">' + esc(S.col_onepiece) + '</option></select>' +
+        '<input data-cq placeholder="' + esc(S.col_search_ph) + '">' +
+        '<button class="btn btn--gold btn--sm" data-csearch>' + esc(S.col_search) + '</button></div><div data-cres></div></div>';
+      var qinp = box.querySelector('[data-cq]');
+      function doSearch() {
+        var res = box.querySelector('[data-cres]'); res.innerHTML = '<p class="empty-note">' + esc(S.working) + '</p>';
+        fetch('/.netlify/functions/account-cards', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + session.access_token }, body: JSON.stringify({ game: box.querySelector('[data-cgame]').value, name: qinp.value.trim() }) })
+          .then(function (r) { return r.json(); }).then(function (d) {
+            if (!d || !d.ok) { res.innerHTML = '<p class="acc__msg is-err">' + esc((d && d.error) || S.neterr) + '</p>'; return; }
+            if (!d.cards.length) { res.innerHTML = '<p class="empty-note">' + esc(S.col_no_res) + '</p>'; return; }
+            res.innerHTML = '<div class="col-results">' + d.cards.map(function (c, i) { return '<button type="button" class="col-result" data-ci="' + i + '">' + (c.img ? '<img src="' + esc(c.img) + '" alt="" loading="lazy">' : '') + '<span><b>' + esc(c.name) + '</b><em>' + esc([c.setName, c.number].filter(Boolean).join(' · ')) + '</em><i class="col-result__val">' + (c.marketChf != null ? chf(c.marketChf) : esc(S.col_no_price)) + '</i></span></button>'; }).join('') + '</div>';
+            res.querySelectorAll('[data-ci]').forEach(function (b) { b.addEventListener('click', function () { pick(d.cards[+b.getAttribute('data-ci')]); }); });
+          }).catch(function () { res.innerHTML = '<p class="acc__msg is-err">' + esc(S.neterr) + '</p>'; });
+      }
+      box.querySelector('[data-csearch]').addEventListener('click', doSearch);
+      qinp.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); doSearch(); } });
+      qinp.focus();
+    }
+    function pick(c) {
+      var box = panel.querySelector('[data-addform]');
+      box.innerHTML = '<div class="col-add col-add--confirm">' + (c.img ? '<img class="col-add__pic" src="' + esc(c.img) + '" alt="">' : '') +
+        '<div class="col-add__form"><b>' + esc(c.name) + '</b><span class="col-card__meta">' + esc([c.setName, c.number].filter(Boolean).join(' · ')) + ' · ' + (c.marketChf != null ? chf(c.marketChf) : esc(S.col_no_price)) + '</span>' +
+        '<label class="col-field"><span>' + esc(S.col_qty) + '</span><input type="number" min="1" max="999" value="1" data-nq></label>' +
+        '<label class="col-field"><span>' + esc(S.col_buy) + '</span><input type="number" min="0" step="0.05" data-nb></label>' +
+        '<small class="col-hint">' + esc(S.col_buy_hint) + '</small>' +
+        '<button class="btn btn--gold btn--sm" data-nadd2>' + esc(S.col_add_btn) + '</button></div></div>';
+      box.querySelector('[data-nadd2]').addEventListener('click', function () {
+        var q = Math.max(1, parseInt(box.querySelector('[data-nq]').value, 10) || 1), bv = box.querySelector('[data-nb]').value.trim();
+        var row = { user_id: user.id, game: c.game, card_ref: c.id, card_name: c.name, set_name: c.setName || null, number: c.number || null, image: c.img || null, cm_url: c.cmUrl || null, qty: q, buy_price_chf: bv !== '' ? Number(bv) : null, market_eur: c.marketEur, market_chf: c.marketChf, priced_at: new Date().toISOString() };
+        var btn = box.querySelector('[data-nadd2]'); btn.disabled = true;
+        sb.from('collection_items').insert(row).select().then(function (r) {
+          if (r.error) { btn.disabled = false; return; }
+          if (r.data && r.data[0]) items.push(r.data[0]);
+          box.innerHTML = ''; render(S.col_added, true); snapshot();
+        });
+      });
+    }
+    function sell(it) {
+      if (!confirm(S.col_sell_confirm)) return;
+      var q = Math.max(1, it.qty || 1);
+      fetch('/.netlify/functions/account-sell', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + session.access_token }, body: JSON.stringify({ item_id: it.id, game: it.game, card_name: it.card_name, number: it.number, set_name: it.set_name, qty: q, market_chf: it.market_chf != null ? it.market_chf * q : null, buy_price_chf: it.buy_price_chf != null ? it.buy_price_chf * q : null, lang: L }) })
+        .then(function (r) { return r.json(); }).then(function (d) { render(d && d.ok ? S.col_sell_done : S.neterr, !!(d && d.ok)); }).catch(function () { render(S.neterr, false); });
+    }
+    function reprice() {
+      var btn = panel.querySelector('[data-reprice]'); if (btn) { btn.disabled = true; btn.textContent = S.col_updating; }
+      fetch('/.netlify/functions/account-collection', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + session.access_token }, body: JSON.stringify({ action: 'reprice' }) })
+        .then(function (r) { return r.json(); }).then(function () { load(S.col_updated, true); }).catch(function () { render(S.neterr, false); });
+    }
+    function snapshot() { fetch('/.netlify/functions/account-collection', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + session.access_token }, body: JSON.stringify({ action: 'snapshot' }) }).then(function () { loadSnaps(); }).catch(function () {}); }
+    function loadSnaps() {
+      sb.from('collection_snapshots').select('snap_date,total_market_chf,total_buy_chf').eq('user_id', user.id).order('snap_date', { ascending: true }).then(function (r) {
+        snaps = ((r && r.data) || []).map(function (s) { return { d: s.snap_date, m: Number(s.total_market_chf) || 0, b: Number(s.total_buy_chf) || 0 }; });
+        var ch = panel.querySelector('[data-chart]'); if (ch) ch.innerHTML = chartSvg(snaps, period);
+      });
+    }
+    function load(msg, ok) {
+      sb.from('collection_items').select('*').eq('user_id', user.id).order('created_at', { ascending: true }).then(function (r) {
+        items = (r && r.data) || []; render(msg, ok); loadSnaps();
+      });
+    }
+    load();
+    snapshot(); // instantané du jour à l'ouverture
   }
 
   // ---- Section Sécurité (2FA TOTP) ----

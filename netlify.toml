@@ -31,6 +31,10 @@
 [functions."reconcile-payments"]
   schedule = "*/15 * * * *"
 
+# Instantané quotidien de la valeur des collections clients (03h10 UTC)
+[functions."cron-collection-snapshot"]
+  schedule = "10 3 * * *"
+
 # (Relance des paniers abandonnés : désactivée à la demande du client — plus d'e-mail automatique.)
 
 # ---------- En-têtes ----------
