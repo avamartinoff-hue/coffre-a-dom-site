@@ -122,8 +122,20 @@
   function fmtDay(k) { var m = /(\d{4})-(\d{2})-(\d{2})/.exec(k); return m ? m[3] + '/' + m[2] : k; }
   // Graphique à barres avec échelle Y (grille + valeurs), dates en X et détail au survol.
   function chart(map, money) {
-    var keys = Object.keys(map);
+    var keys = Object.keys(map).sort();
     if (!keys.length) return '<p class="empty">Pas encore de données sur la période.</p>';
+    // Regrouper si trop de points : au-delà de 60 barres, l'espacement fixe
+    // déborde de la cellule (180 j / 1 an). On agrège par paquets (≈ hebdo).
+    var MAXB = 60;
+    if (keys.length > MAXB) {
+      var bucket = Math.ceil(keys.length / MAXB), nk = [], nm = {};
+      for (var bi = 0; bi < keys.length; bi += bucket) {
+        var slice = keys.slice(bi, bi + bucket), sum = 0;
+        slice.forEach(function (k) { sum += (map[k] || 0); });
+        nk.push(slice[0]); nm[slice[0]] = sum;
+      }
+      keys = nk; map = nm;
+    }
     var vals = keys.map(function (k) { return map[k]; });
     var max = niceMax(Math.max.apply(null, vals.concat([0])));
     var T = 4, ticks = []; for (var i = T; i >= 0; i--) ticks.push(Math.round(max * i / T));
