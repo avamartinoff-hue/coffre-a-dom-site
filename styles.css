@@ -1095,11 +1095,20 @@ h1,h2,h3{ letter-spacing:0; }                 /* DM Serif respire mieux sans tra
 /* =========================================================
    BACK OFFICE, tableau de bord complet
    ========================================================= */
-.admin-tabs{ display:flex; align-items:center; gap:8px; flex-wrap:wrap; border-bottom:1px solid var(--line); padding-bottom:14px; margin-bottom:20px; }
-.admin-tab{ background:none; border:1px solid transparent; border-radius:100px; padding:9px 16px; font:inherit; font-weight:600; color:var(--muted); cursor:pointer; transition:.2s; }
+/* Back office — topbar + menu latéral */
+.admin-topbar{ display:flex; justify-content:flex-end; align-items:center; gap:10px; margin-bottom:16px; }
+.admin-layout{ display:flex; gap:28px; align-items:flex-start; }
+.admin-side{ flex:0 0 220px; display:flex; flex-direction:column; gap:4px; position:sticky; top:92px; }
+.admin-tab{ display:flex; align-items:center; gap:11px; width:100%; text-align:left; background:none; border:1px solid transparent; border-radius:12px; padding:11px 14px; font:inherit; font-weight:600; color:var(--muted); cursor:pointer; transition:background .15s, color .15s; }
 .admin-tab:hover{ background:var(--surface-2); color:var(--text); }
-.admin-tab.is-active{ background:rgba(234,147,0,.12); color:var(--gold); }
-.admin-tabs__spacer{ flex:1; }
+.admin-tab.is-active{ background:rgba(234,147,0,.12); color:var(--gold); border-color:rgba(234,147,0,.35); }
+.admin-tab__ico{ font-size:1.15rem; width:22px; text-align:center; flex:0 0 auto; }
+.admin-main{ flex:1; min-width:0; }
+@media (max-width:820px){
+  .admin-layout{ flex-direction:column; gap:14px; }
+  .admin-side{ flex:none; width:100%; flex-direction:row; overflow-x:auto; position:static; gap:6px; padding-bottom:6px; -webkit-overflow-scrolling:touch; }
+  .admin-tab{ width:auto; flex:0 0 auto; white-space:nowrap; padding:9px 13px; }
+}
 .admin-flash{ padding:12px 16px; border-radius:12px; margin-bottom:16px; font-size:.92rem; }
 .admin-flash.is-ok{ background:rgba(61,220,132,.12); border:1px solid rgba(61,220,132,.4); color:#1c7a45; }
 .admin-flash.is-err{ background:rgba(255,93,120,.1); border:1px solid rgba(255,93,120,.35); color:#b23; }
@@ -1503,7 +1512,7 @@ html.is-admin input[type=number]::-webkit-inner-spin-button{ -webkit-appearance:
 .acc-sec{ margin-top:28px; padding-top:22px; border-top:1px solid var(--line); }
 .acc-sec h3{ margin-bottom:14px; color:var(--gold-2); font-size:1.1rem; }
 /* Tableau de bord « Mon Coffre » — menu latéral + écran */
-.acc--dash{ max-width:940px; }
+.acc--dash{ max-width:none; }
 .acc-dash__top{ display:flex; justify-content:space-between; align-items:center; gap:16px; flex-wrap:wrap; margin-bottom:22px; padding-bottom:18px; border-bottom:1px solid var(--line); }
 .acc-dash__top .acc__hello{ margin:0; text-align:left; }
 .acc-dash__body{ display:flex; gap:28px; align-items:flex-start; }
