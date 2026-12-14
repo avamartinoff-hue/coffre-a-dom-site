@@ -46,15 +46,19 @@
     Referrer-Policy = "strict-origin-when-cross-origin"
     Permissions-Policy = "geolocation=(), microphone=(), camera=()"
 
+# styles.css et les .js portent un nom STABLE (non haché) : on NE PEUT PAS les
+# marquer « immutable »/cache long, sinon le navigateur garde l'ancienne version
+# après chaque déploiement (le « piège du cache »). On revalide donc à chaque
+# chargement via l'ETag (réponse 304 quasi gratuite si rien n'a changé).
 [[headers]]
   for = "/styles.css"
   [headers.values]
-    Cache-Control = "public, max-age=31536000, immutable"
+    Cache-Control = "public, max-age=0, must-revalidate"
 
 [[headers]]
   for = "/*.js"
   [headers.values]
-    Cache-Control = "public, max-age=31536000, immutable"
+    Cache-Control = "public, max-age=0, must-revalidate"
 
 # ---------- Domaine unique : rediriger l'ancienne adresse Netlify vers coffreadom.ch (SEO) ----------
 # Évite le contenu dupliqué entre coffreadom-ch.netlify.app et coffreadom.ch
