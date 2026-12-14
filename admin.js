@@ -640,7 +640,7 @@
         '<div class="no-cart" data-ncart><p class="empty empty--sm">Aucun article. Cherchez un produit ou ajoutez un article manuel.</p></div>' +
       '</div>' +
       '<div class="form__row"><label class="field"><span>Statut</span><select data-nf="status"><option value="pay-link">💳 Envoyer un lien de paiement au client</option><option value="paid">Déjà payée</option><option value="pending">En attente (sans e-mail)</option></select></label>' +
-        '<label class="field field--check"><input type="checkbox" data-nf="sendEmail" checked><span>Envoyer un e-mail au client</span></label></div>' +
+        '<div class="field field--check"><input type="checkbox" data-nf="sendEmail" checked aria-label="Envoyer un e-mail au client"><span class="field--check__txt">Envoyer un e-mail au client</span></div></div>' +
       '<p class="seo-hint" data-nstatus-hint>Le client recevra un e-mail avec un lien pour régler sa commande en ligne (TWINT ou carte).</p>' +
       '<label class="field" data-npay-wrap hidden><span>💰 Encaissement</span><select data-nf="paymethod"><option value="especes">💵 Espèces</option><option value="twint">📱 TWINT</option><option value="sumup">💳 Carte</option></select></label>' +
       '<p class="no-total">Total : <b data-ntotal>CHF 0.00</b> <small class="seo-hint" data-nship></small></p>' +
@@ -649,6 +649,53 @@
     document.body.appendChild(ov);
     var results = ov.querySelector('[data-nresults]'), cartEl = ov.querySelector('[data-ncart]');
     var manual = []; // articles hors catalogue : [{ name, price, qty }]
+
+    /* Autocomplétion client : dès les premières lettres (nom OU e-mail), on propose
+       les clients déjà connus (commandes chargées) et on remplit nom + e-mail + tél
+       en un clic. Gain de temps pour un client récurrent (événement, etc.). */
+    (function () {
+      var seen = {}, CLIENTS = [];
+      for (var i = 0; i < ORDERS.length; i++) {
+        var o = ORDERS[i], em = (o.email || '').trim().toLowerCase();
+        if (!em || seen[em]) continue; seen[em] = 1;
+        CLIENTS.push({ email: (o.email || '').trim(), name: o.full_name || '', phone: o.phone || '' });
+      }
+      if (!CLIENTS.length) return;
+      function fill(c) {
+        ov.querySelector('[data-nf="nom"]').value = c.name || '';
+        ov.querySelector('[data-nf="email"]').value = c.email || '';
+        var tel = ov.querySelector('[data-nf="telephone"]'); if (tel && c.phone) tel.value = c.phone;
+      }
+      function attach(input) {
+        if (!input) return;
+        input.setAttribute('autocomplete', 'off');
+        input.parentNode.style.position = 'relative';
+        var box = document.createElement('div'); box.className = 'ac-list'; box.hidden = true;
+        input.parentNode.appendChild(box);
+        function hide() { box.hidden = true; box.innerHTML = ''; box._list = null; }
+        input.addEventListener('input', function () {
+          var q = input.value.trim().toLowerCase();
+          if (q.length < 1) { hide(); return; }
+          var list = CLIENTS.filter(function (c) {
+            return (c.name || '').toLowerCase().indexOf(q) !== -1 || (c.email || '').toLowerCase().indexOf(q) !== -1;
+          }).slice(0, 6);
+          if (!list.length) { hide(); return; }
+          box._list = list;
+          box.innerHTML = list.map(function (c, k) {
+            return '<button type="button" class="ac-item" data-aci="' + k + '"><b>' + esc(c.name || c.email) + '</b>' +
+              (c.email ? '<span>' + esc(c.email) + (c.phone ? ' · ' + esc(c.phone) : '') + '</span>' : '') + '</button>';
+          }).join('');
+          box.hidden = false;
+        });
+        box.addEventListener('mousedown', function (e) {
+          var b = e.target.closest('[data-aci]'); if (!b || !box._list) return;
+          e.preventDefault(); fill(box._list[+b.getAttribute('data-aci')]); hide();
+        });
+        input.addEventListener('blur', function () { setTimeout(hide, 150); });
+      }
+      attach(ov.querySelector('[data-nf="nom"]'));
+      attach(ov.querySelector('[data-nf="email"]'));
+    })();
     function shipFee() { return ov.querySelector('[data-nf="mode"]').value === 'poste' ? Number(SHIP_POSTE) : 0; }
     function subtotal() {
       var s = Object.keys(picked).reduce(function (a, k) { return a + picked[k].price * picked[k].qty; }, 0);
