@@ -796,7 +796,9 @@ LANG = DEFAULT_LANG;
 for (const f of ['styles.css', 'site.js', 'cart.js', 'checkout.js', 'admin.js', 'shop.js', 'pay.js', 'account.js', 'robots.txt', 'maintenance.html']) {
   if (existsSync(join(__dirname, f))) cpSync(join(__dirname, f), join(OUT, f));
 }
-cpSync(join(__dirname, 'data/catalog.json'), join(OUT, 'data/catalog.json'));
+// NOTE : data/catalog.json n'est PAS copié dans /dist. Il ne sert qu'au build
+// (repli si Supabase est injoignable) et n'est référencé par aucune page. L'exposer
+// offrait tout le catalogue + prix aux bots de surveillance (« monitor bots »).
 if (existsSync(join(__dirname, 'assets'))) cpSync(join(__dirname, 'assets'), join(OUT, 'assets'), { recursive: true });
 
 /* 7) sitemap.xml (avec alternates hreflang, hors pages noindex) */
@@ -827,7 +829,6 @@ const llms = `# Coffre à Dom
 ## Boutique
 ${topShop.map((c) => `- [${c.name}](${SITE}${catUrl(c.slug)}) : ${productsDeep(c.slug).length} articles`).join('\n')}
 - [Toute la boutique](${SITE}/boutique/) : ${products.length} produits
-- [Flux produits Google Shopping](${SITE}/google-merchant.xml)
 
 ## Pages principales
 - [Accueil](${SITE}/)
