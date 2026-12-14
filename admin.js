@@ -5,7 +5,50 @@
   'use strict';
   var login = document.querySelector('[data-admin-login]');
   if (!login) return;
-  document.documentElement.classList.add('is-admin'); // marque le back office (cf. styles.css : flèches des champs numériques en blanc)
+  document.documentElement.classList.add('is-admin'); // marque le back office (cf. styles.css)
+
+  /* Flèches dorées sur les champs numériques (prix, quantité, stock…) : on remplace
+     le stepper natif par des boutons ▲▼ dorés (cf. styles.css .numspin). Couvre aussi
+     les champs créés dynamiquement (modales, tableaux re-rendus) via un MutationObserver. */
+  function numStep(inp, dir) {
+    try { dir > 0 ? inp.stepUp() : inp.stepDown(); }
+    catch (e) { var s = parseFloat(inp.step) || 1, v = parseFloat(inp.value) || 0; inp.value = v + dir * s; }
+    inp.dispatchEvent(new Event('input', { bubbles: true }));
+    inp.dispatchEvent(new Event('change', { bubbles: true }));
+  }
+  function numBtn(dir) {
+    var b = document.createElement('button'); b.type = 'button'; b.className = 'numspin__btn'; b.tabIndex = -1;
+    b.setAttribute('aria-label', dir > 0 ? 'Augmenter' : 'Diminuer');
+    b.innerHTML = dir > 0
+      ? '<svg viewBox="0 0 10 10" aria-hidden="true"><path d="M1 6.5l4-4 4 4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+      : '<svg viewBox="0 0 10 10" aria-hidden="true"><path d="M1 3.5l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    return b;
+  }
+  function numWrap(inp) {
+    if (inp.getAttribute('data-gold') || inp.closest('.numspin')) return;
+    inp.setAttribute('data-gold', '1');
+    var w = document.createElement('span'); w.className = 'numspin';
+    inp.parentNode.insertBefore(w, inp); w.appendChild(inp);
+    var btns = document.createElement('span'); btns.className = 'numspin__btns';
+    var up = numBtn(1), dn = numBtn(-1); btns.appendChild(up); btns.appendChild(dn); w.appendChild(btns);
+    up.addEventListener('click', function () { numStep(inp, 1); });
+    dn.addEventListener('click', function () { numStep(inp, -1); });
+  }
+  function numEnhance(scope) {
+    var list = (scope || document).querySelectorAll('input[type=number]:not([data-gold])');
+    for (var i = 0; i < list.length; i++) numWrap(list[i]);
+  }
+  numEnhance(document);
+  new MutationObserver(function (muts) {
+    for (var m = 0; m < muts.length; m++) {
+      var added = muts[m].addedNodes;
+      for (var n = 0; n < added.length; n++) {
+        var node = added[n]; if (node.nodeType !== 1) continue;
+        if (node.matches && node.matches('input[type=number]')) numWrap(node);
+        else if (node.querySelector) numEnhance(node);
+      }
+    }
+  }).observe(document.body, { childList: true, subtree: true });
   var KEY = 'cad_admin_pwd';
   var SHIP_POSTE = 8.9; // affichage indicatif, le serveur recalcule le total réel
   var dash = document.querySelector('[data-admin-dash]');
