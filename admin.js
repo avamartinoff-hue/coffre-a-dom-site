@@ -5,6 +5,7 @@
   'use strict';
   var login = document.querySelector('[data-admin-login]');
   if (!login) return;
+  document.documentElement.classList.add('is-admin'); // marque le back office (cf. styles.css : flèches des champs numériques en blanc)
   var KEY = 'cad_admin_pwd';
   var SHIP_POSTE = 8.9; // affichage indicatif, le serveur recalcule le total réel
   var dash = document.querySelector('[data-admin-dash]');
