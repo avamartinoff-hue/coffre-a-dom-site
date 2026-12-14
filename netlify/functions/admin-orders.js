@@ -205,17 +205,23 @@ exports.handler = async (event) => {
         const slugs = [...new Set(catItems.map((i) => String(i.slug || '').trim()).filter(Boolean))];
         if (slugs.length) {
           const inList = slugs.map((s) => `"${s.replace(/"/g, '')}"`).join(',');
-          const prods = await db.get(`products?select=slug,name,price&slug=in.(${encodeURIComponent(inList)})`);
+          // on_sale + sale_price : pour appliquer le prix promo (repli si colonne absente).
+          let prods;
+          try { prods = await db.get(`products?select=slug,name,price,on_sale,sale_price&slug=in.(${encodeURIComponent(inList)})`); }
+          catch (e) { prods = await db.get(`products?select=slug,name,price&slug=in.(${encodeURIComponent(inList)})`); }
           bySlug = Object.fromEntries(prods.map((p) => [p.slug, p]));
         }
+        // Prix de vente effectif : prix promo si l'article est en promotion, sinon prix normal.
+        const effPrice = (p) => (p && p.on_sale && p.sale_price != null && Number(p.sale_price) > 0) ? Number(p.sale_price) : Number(p.price);
         const lines = []; let subtotal = 0;
         for (const it of catItems) {
           const p = bySlug[String(it.slug || '').trim()];
           if (!p) continue;
           const qty = Math.max(1, Math.min(99, parseInt(it.qty, 10) || 1));
-          const line = Math.round(Number(p.price) * qty * 100) / 100;
+          const unit = effPrice(p);
+          const line = Math.round(unit * qty * 100) / 100;
           subtotal += line;
-          lines.push({ product_slug: p.slug, name: p.name, unit_price: Number(p.price), qty, line_total: line });
+          lines.push({ product_slug: p.slug, name: p.name, unit_price: unit, qty, line_total: line });
         }
         for (const it of manualItems) {
           const name = String(it.name || '').trim().slice(0, 200);

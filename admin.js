@@ -56,6 +56,9 @@
   var msg = document.querySelector('[data-admin-msg]');
   var flash = document.querySelector('[data-admin-flash]');
   var chf = function (n) { return 'CHF ' + Number(n || 0).toFixed(2); };
+  // Prix de vente effectif d'un produit : prix promo si l'article est en promotion, sinon prix normal.
+  var effPrice = function (p) { return (p && p.on_sale && p.sale_price != null && p.sale_price !== '' && Number(p.sale_price) > 0) ? Number(p.sale_price) : Number((p && p.price) || 0); };
+  var isPromo = function (p) { return !!(p && p.on_sale && p.sale_price != null && p.sale_price !== '' && Number(p.sale_price) > 0 && Number(p.sale_price) < Number(p.price)); };
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]; }); };
   // Adresse de livraison structurée → ligne lisible (compatible ancien format { adresse })
   var fmtAddr = function (a) {
@@ -745,7 +748,8 @@
       var list = PRODUCTS.filter(function (p) { return (p.name || '').toLowerCase().indexOf(q) !== -1; }).slice(0, 8);
       results.hidden = false;
       results.innerHTML = list.length ? list.map(function (p) {
-        return '<button class="no-res" data-nadd="' + esc(p.slug) + '"><span>' + esc(p.name) + '</span><b>' + chf(p.price) + '</b></button>';
+        return '<button class="no-res" data-nadd="' + esc(p.slug) + '"><span>' + esc(p.name) + '</span><b>' +
+          (isPromo(p) ? '<s class="no-res__old">' + chf(p.price) + '</s> ' : '') + chf(effPrice(p)) + '</b></button>';
       }).join('') : '<p class="empty empty--sm">Aucun produit.</p>';
     }
     var modeSel = ov.querySelector('[data-nf="mode"]');
@@ -783,7 +787,7 @@
       var add = e.target.closest('[data-nadd]');
       if (add) {
         var slug = add.getAttribute('data-nadd'); var p = PRODUCTS.filter(function (x) { return x.slug === slug; })[0];
-        if (p) { if (picked[slug]) picked[slug].qty++; else picked[slug] = { name: p.name, price: Number(p.price), qty: 1 }; renderCart(); }
+        if (p) { if (picked[slug]) picked[slug].qty++; else picked[slug] = { name: p.name, price: effPrice(p), qty: 1 }; renderCart(); }
         ov.querySelector('[data-nsearch]').value = ''; results.hidden = true; results.innerHTML = ''; return;
       }
       var del = e.target.closest('[data-ndel]');
@@ -889,7 +893,7 @@
     (function () {
       function fill() {
         var sel = ov.querySelector('[data-oaddsel]'); if (!sel) return;
-        sel.innerHTML = '<option value="">— Ajouter un produit —</option>' + PRODUCTS.slice().sort(function (x, y) { return (x.name || '').localeCompare(y.name || ''); }).map(function (p) { return '<option value="' + esc(p.slug) + '">' + esc(p.name) + ' (' + chf(p.price) + ')</option>'; }).join('');
+        sel.innerHTML = '<option value="">— Ajouter un produit —</option>' + PRODUCTS.slice().sort(function (x, y) { return (x.name || '').localeCompare(y.name || ''); }).map(function (p) { return '<option value="' + esc(p.slug) + '">' + esc(p.name) + ' (' + chf(effPrice(p)) + (isPromo(p) ? ' promo' : '') + ')</option>'; }).join('');
       }
       if (PRODUCTS.length) fill();
       else api('GET', 'admin-products').then(function (d) { if (d && d.ok) { PRODUCTS = d.products || []; CATEGORIES = d.categories || CATEGORIES; } fill(); }).catch(function () {});
@@ -915,7 +919,7 @@
       if (e.target.closest('[data-oaddprod]')) {
         var sel = ov.querySelector('[data-oaddsel]'); var slug = sel.value; if (!slug) return;
         var p = PRODUCTS.filter(function (x) { return x.slug === slug; })[0];
-        if (p) { items.push({ product_slug: p.slug, name: p.name, unit_price: Number(p.price) || 0, qty: 1 }); sel.value = ''; renderItems(); }
+        if (p) { items.push({ product_slug: p.slug, name: p.name, unit_price: effPrice(p) || 0, qty: 1 }); sel.value = ''; renderItems(); }
         return;
       }
       if (e.target.closest('[data-oaddfree]')) { items.push({ product_slug: null, name: 'Article', unit_price: 0, qty: 1 }); renderItems(); return; }

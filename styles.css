@@ -1284,6 +1284,7 @@ h1,h2,h3{ letter-spacing:0; }                 /* DM Serif respire mieux sans tra
 .no-res{ display:flex; justify-content:space-between; align-items:center; gap:12px; padding:9px 12px; border:0; border-radius:8px; background:none; color:var(--text); cursor:pointer; font:inherit; text-align:left; }
 .no-res:hover{ background:rgba(234,147,0,.12); }
 .no-res b{ color:var(--gold); white-space:nowrap; }
+.no-res__old{ color:var(--muted); text-decoration:line-through; font-weight:400; margin-right:2px; }
 .no-cart{ display:flex; flex-direction:column; gap:6px; }
 .no-line{ display:flex; align-items:center; gap:10px; background:var(--surface); border:1px solid var(--line); border-radius:10px; padding:8px 12px; }
 .no-line__n{ flex:1; }
