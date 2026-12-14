@@ -107,4 +107,29 @@ async function sendEmail({ to, toName, subject, html, replyTo, tag }) {
   }
 }
 
-module.exports = { hasKey, listId, sender, addContact, sendEmail, checkKey };
+// Statut d'inscription newsletter d'un contact (dans la liste BREVO_LIST_ID).
+async function getContactStatus(email) {
+  if (!hasKey() || !email) return { ok: false, known: false, subscribed: false };
+  try {
+    const r = await api(`/contacts/${encodeURIComponent(email)}`, 'GET');
+    if (r.status === 404) return { ok: true, known: false, subscribed: false };
+    if (!r.ok) return { ok: false, known: false, subscribed: false };
+    const lists = (r.data && r.data.listIds) || [];
+    const lid = listId();
+    const blacklisted = !!(r.data && r.data.emailBlacklisted);
+    const subscribed = !blacklisted && (lid ? lists.indexOf(lid) !== -1 : lists.length > 0);
+    return { ok: true, known: true, subscribed, blacklisted };
+  } catch (e) { return { ok: false, known: false, subscribed: false }; }
+}
+
+// Désinscription newsletter : retire le contact de la liste.
+async function removeFromNewsletter(email) {
+  if (!hasKey() || !email) return { ok: false, skipped: true };
+  const lid = listId();
+  try {
+    if (lid) await api(`/contacts/lists/${lid}/contacts/remove`, 'POST', { emails: [email] });
+    return { ok: true };
+  } catch (e) { return { ok: false, error: String(e.message || e) }; }
+}
+
+module.exports = { hasKey, listId, sender, addContact, sendEmail, checkKey, getContactStatus, removeFromNewsletter };
