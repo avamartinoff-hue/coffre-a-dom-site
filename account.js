@@ -186,13 +186,16 @@
     var user = session.user;
     var name = (user.user_metadata && user.user_metadata.full_name) || '';
     // Onglets (Lot 1). « Ma collection » et « Mes événements » viendront aux lots 2 et 3.
-    var TABS = [['profile', S.tab_profile], ['orders', S.tab_orders], ['collection', S.tab_collection], ['events', S.tab_events], ['newsletter', S.tab_newsletter], ['security', S.tab_security]];
+    var TABS = [['profile', S.tab_profile, '👤'], ['orders', S.tab_orders, '📦'], ['collection', S.tab_collection, '🃏'], ['events', S.tab_events, '📅'], ['newsletter', S.tab_newsletter, '✉️'], ['security', S.tab_security, '🔒']];
     hero(
       '<div class="acc-dash__top"><p class="acc__hello">' + esc(S.hello) + (name ? ' ' + esc(name.split(' ')[0]) : '') + ' 👋<br><span class="acc__email">' + esc(user.email) + '</span></p>' +
       '<button type="button" class="btn btn--ghost btn--sm" data-logout>' + esc(S.logout) + '</button></div>' +
-      '<nav class="acc-tabnav">' + TABS.map(function (t) { return '<button type="button" class="acc-tab2" data-gotab="' + t[0] + '">' + esc(t[1]) + '</button>'; }).join('') + '</nav>' +
-      '<div class="acc-panel" data-panel><p class="empty-note">' + esc(S.loading) + '</p></div>');
+      '<div class="acc-dash__body">' +
+      '<nav class="acc-side">' + TABS.map(function (t) { return '<button type="button" class="acc-side__item" data-gotab="' + t[0] + '"><span class="acc-side__ico" aria-hidden="true">' + t[2] + '</span><span class="acc-side__lbl">' + esc(t[1]) + '</span></button>'; }).join('') + '</nav>' +
+      '<div class="acc-panel" data-panel><p class="empty-note">' + esc(S.loading) + '</p></div>' +
+      '</div>');
 
+    var accWrap = root.querySelector('.acc'); if (accWrap) accWrap.classList.add('acc--dash');
     root.querySelector('[data-logout]').addEventListener('click', function () { sb.auth.signOut(); });
     // Crée la ligne profil si elle n'existe pas encore (sans écraser une existante).
     sb.from('profiles').upsert({ id: user.id, email: user.email, full_name: name }, { onConflict: 'id', ignoreDuplicates: true });

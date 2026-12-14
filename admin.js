@@ -94,7 +94,7 @@
 
   /* ---------- Onglets ---------- */
   var tabs = document.querySelectorAll('.admin-tab');
-  var panels = { stats: document.querySelector('[data-panel="stats"]'), orders: document.querySelector('[data-panel="orders"]'), products: document.querySelector('[data-panel="products"]'), categories: document.querySelector('[data-panel="categories"]'), promos: document.querySelector('[data-panel="promos"]'), rachat: document.querySelector('[data-panel="rachat"]'), compta: document.querySelector('[data-panel="compta"]'), evenements: document.querySelector('[data-panel="evenements"]') };
+  var panels = { stats: document.querySelector('[data-panel="stats"]'), orders: document.querySelector('[data-panel="orders"]'), products: document.querySelector('[data-panel="products"]'), categories: document.querySelector('[data-panel="categories"]'), promos: document.querySelector('[data-panel="promos"]'), rachat: document.querySelector('[data-panel="rachat"]'), compta: document.querySelector('[data-panel="compta"]'), evenements: document.querySelector('[data-panel="evenements"]'), clients: document.querySelector('[data-panel="clients"]') };
   var loaded = {};
   function switchTab(name) {
     tabs.forEach(function (t) { t.classList.toggle('is-active', t.getAttribute('data-tab') === name); });
@@ -107,6 +107,7 @@
     if (name === 'rachat') loadRachat();
     if (name === 'compta') loadCompta();
     if (name === 'evenements') loadEvtAdmin();
+    if (name === 'clients') loadClients();
   }
   tabs.forEach(function (t) { t.addEventListener('click', function () { switchTab(t.getAttribute('data-tab')); }); });
 
@@ -2229,6 +2230,29 @@
         return;
       }
     });
+  }
+
+  /* ========== CLIENTS (statistiques « Mon Coffre ») ========== */
+  function loadClients() {
+    panels.clients.innerHTML = '<p class="empty">Chargement…</p>';
+    api('POST', 'admin-stats-clients', {}).then(function (d) {
+      if (!d || !d.ok) { panels.clients.innerHTML = '<p class="empty">' + esc((d && d.error) || 'Erreur.') + '</p>'; return; }
+      function cell(lbl, val, sub, cls) {
+        return '<div class="cst-cell' + (cls ? ' ' + cls : '') + '"><span class="cst-cell__lbl">' + esc(lbl) + '</span><b class="cst-cell__val">' + val + '</b>' + (sub ? '<span class="cst-cell__sub">' + sub + '</span>' : '') + '</div>';
+      }
+      var gainCls = d.gain >= 0 ? 'is-up' : 'is-down';
+      panels.clients.innerHTML =
+        '<p class="ord-stage__hint">Statistiques des comptes « Mon Coffre » (données agrégées, anonymes). Valeurs des collections au dernier cours connu.</p>' +
+        '<div class="cst-grid">' +
+          cell('Comptes clients', d.totalAccounts, (d.newThisMonth ? '+' + d.newThisMonth + ' ce mois' : 'aucun nouveau ce mois')) +
+          cell('Comptes avec collection', d.activeAccounts, 'activation ' + d.activationRate + ' %') +
+          cell('Valeur totale des collections', chf(d.totalValue), '') +
+          cell('Valeur moyenne / compte actif', chf(d.avgValue), '') +
+          cell('Cartes enregistrées', d.totalCards, '⌀ ' + d.avgCards + ' / compte actif') +
+          cell('Plus-value latente cumulée', (d.gain >= 0 ? '+' : '') + chf(d.gain), '', gainCls) +
+          (d.newsletter != null ? cell('Inscrits newsletter', d.newsletter, '') : '') +
+        '</div>';
+    }).catch(function () { panels.clients.innerHTML = '<p class="empty">Erreur réseau.</p>'; });
   }
 
   /* ---------- Login ---------- */
