@@ -107,16 +107,22 @@ exports.handler = async (event) => {
     // Visites (table page_views facultative)
     let visits = null;
     try {
-      const pv = await db.get('page_views?select=path,day&limit=100000');
+      // Tri par date DÉCROISSANTE : si l'instance plafonne le nombre de lignes
+      // renvoyées, on garde les visites les PLUS RÉCENTES (et non les plus
+      // anciennes), sinon le chart des 30 derniers jours tombe à 0 alors que
+      // le total reste élevé. Le jour est dérivé de created_at (toujours
+      // renseigné) plutôt que de la colonne day (qui peut être nulle).
+      const pv = await db.get('page_views?select=path,created_at,day&order=created_at.desc&limit=100000');
       const vDays = {}; for (let i = N - 1; i >= 0; i--) { const d = new Date(); d.setUTCDate(d.getUTCDate() - i); vDays[dayStr(d)] = 0; }
       const vPrevDays = {}; for (let i = 2 * N - 1; i >= N; i--) { const d = new Date(); d.setUTCDate(d.getUTCDate() - i); vPrevDays[dayStr(d)] = true; }
       const paths = {};
       let total = 0, visitsToday = 0, visitsPeriod = 0, visitsPrev = 0;
       pv.forEach((v) => {
         total++;
-        if (v.day in vDays) { vDays[v.day]++; visitsPeriod++; }
-        if (v.day in vPrevDays) visitsPrev++;
-        if (v.day === today) visitsToday++;
+        const vday = ((v.created_at || v.day || '') + '').slice(0, 10);
+        if (vday in vDays) { vDays[vday]++; visitsPeriod++; }
+        if (vday in vPrevDays) visitsPrev++;
+        if (vday === today) visitsToday++;
         const p = v.path || '/'; paths[p] = (paths[p] || 0) + 1;
       });
       const topPaths = Object.entries(paths).sort((a, b) => b[1] - a[1]).slice(0, 8).map(([path, n]) => ({ path, n }));
